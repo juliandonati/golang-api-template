@@ -1,5 +1,5 @@
 # Golang API Template
-Este repositorio contiene la plantilla con la que parto para realizar APIs en GoLang.
+Este repositorio contiene la plantilla de la que parto para realizar APIs en GoLang.
 
 Contiene lo básico y lo necesario, un ejemplo, y módulo de seguridad y autenticación.
 
