@@ -18,6 +18,14 @@ func main() {
 	}
 	defer db.Close()
 
+	db.SetMaxOpenConns(1)
+
+	// Chequeamos que funcione
+	_, err = db.Exec(`CREATE TABLE usuarios (id INTEGER PRIMARY KEY, username TEXT, password TEXT);`)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	// Inicialización e inyección de dependencias
 	userRepository := user.NewRepository()
 	userService := user.NewService(userRepository)
