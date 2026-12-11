@@ -1,15 +1,29 @@
 package user
 
+import (
+	"context"
+
+	"gorm.io/gorm"
+)
+
 type Repository interface {
-	GetByID(id uint64) (*User, error)
+	GetByID(ctx context.Context, id uint64) (*User, error)
 }
 
-type repository struct{}
-
-func NewRepository() *repository {
-	return &repository{}
+type repository struct {
+	db *gorm.DB
 }
 
-func (r *repository) GetByID(id uint64) (*User, error) {
-	// TODO
+func NewRepository(newDB *gorm.DB) Repository {
+	return &repository{db: newDB}
+}
+
+func (r *repository) GetByID(ctx context.Context, id uint64) (*User, error) {
+	user, err := gorm.G[User](r.db).Where("id = ?", id).First(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
 }

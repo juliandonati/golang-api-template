@@ -23,7 +23,7 @@ func (h *Handler) GetByID(c *gin.Context) {
 		return
 	}
 
-	user, err := h.service.GetByID(id)
+	user, err := h.service.GetByID(c.Request.Context(), id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
 		return

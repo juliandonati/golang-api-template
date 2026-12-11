@@ -1,7 +1,7 @@
 package user
 
 type User struct {
-	id       uint64
-	username string
-	password string
+	Id       uint64
+	Username string
+	Password string
 }

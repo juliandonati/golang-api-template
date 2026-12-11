@@ -1,33 +1,32 @@
-package cmd
+package main
 
 import (
-	"database/sql"
 	"log"
 
+	// GIN
 	"github.com/gin-gonic/gin"
-	"github.com/golang-api-template/internal/user"
 
-	_ "modernc.org/sqlite"
+	// Dialecto de SQLITE para GORM, y GORM
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+
+	// Package de User
+	"github.com/golang-api-template/internal/user"
 )
 
 func main() {
+
 	// Inicializar la Base de Datos (en memoria)
-	db, err := sql.Open("sqlite3", ":memory:")
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer db.Close()
 
-	db.SetMaxOpenConns(1)
-
-	// Chequeamos que funcione
-	_, err = db.Exec(`CREATE TABLE usuarios (id INTEGER PRIMARY KEY, username TEXT, password TEXT);`)
-	if err != nil {
-		log.Fatal(err)
-	}
+	// Migramos el Schema (hacemos que coincida con nuestros modelos en Go)
+	db.AutoMigrate(&user.User{})
 
 	// Inicialización e inyección de dependencias
-	userRepository := user.NewRepository()
+	userRepository := user.NewRepository(db)
 	userService := user.NewService(userRepository)
 	userHandler := user.NewHandler(userService)
 
@@ -35,4 +34,7 @@ func main() {
 
 	// User Routes
 	router.GET("/users/:id", userHandler.GetByID)
+
+	// Arrancamos el server (La dirección especificada es de donde escucha las peticiones)
+	router.Run("127.0.0.1:8080")
 }
