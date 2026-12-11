@@ -10,6 +10,7 @@ El ejemplo será del dominio de un Usuario.
 * Lenguaje de programación: GOLANG
 * Framework Web: GIN
 * ORM: GORM
+* DRIVER de BD: SQLITE (en memoria)
 
 ## ARQUITECTURA
 
