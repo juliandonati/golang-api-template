@@ -1,9 +1,15 @@
 # Golang API Template
-Este repositorio contiene la plantilla de la que parto para realizar APIs en GoLang.
+Este repositorio contiene la plantilla de la que partiré para realizar APIs RESTful en GoLang.
 
 Contiene lo básico y lo necesario, un ejemplo, y módulo de seguridad y autenticación.
 
-El ejemplo será del dominio de un Usuario.
+Esta API RESTful abarca el dominio de un Usuario, que posee:
+- Handler, Service y Repository
+- Mapper
+- DTOs
+- Validación de Campos
+- Middleware de Manejo de Errores
+
 
 
 ## STACK
@@ -35,3 +41,7 @@ Se encarga de comunicarse con la Base de Datos mediante Queries SQL
       - repository.go (comunicación con la base de datos)
       - model.go (clase 'user')
       - dto.go (dtos de 'user', RegisterDto, LoginDto, etc.)
+<br>
+<br>
+<br>
+### [LISTA DE COSAS POR HACER](./TODO.md)
