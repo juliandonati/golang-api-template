@@ -41,8 +41,5 @@ Se encarga de comunicarse con la Base de Datos mediante Queries SQL
       - repository.go (comunicación con la base de datos)
       - model.go (clase 'user')
       - dto.go (dtos de 'user', RegisterDto, LoginDto, etc.)
-<br>
-<br>
-<br>
-
+---
 ### [LISTA DE COSAS POR HACER](./TODO.md)
