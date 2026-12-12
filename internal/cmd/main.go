@@ -34,6 +34,7 @@ func main() {
 
 	// User Routes
 	router.GET("/users/:id", userHandler.GetByID)
+	router.POST("/users", userHandler.RegisterUser)
 
 	// Arrancamos el server (La dirección especificada es de donde escucha las peticiones)
 	router.Run("127.0.0.1:8080")

@@ -1,11 +1,22 @@
 package user
 
+import "time"
+
 type RegisterDto struct {
-	username string
-	password string
+	Username string
+	Email    string
+	Password string
+}
+
+type CreatedUserDto struct {
+	Id        uint64
+	Username  string
+	Email     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type LoginDto struct {
-	username string
-	password string
+	Username string
+	Password string
 }

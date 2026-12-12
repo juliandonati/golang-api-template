@@ -14,7 +14,14 @@ El ejemplo será del dominio de un Usuario.
 
 ## ARQUITECTURA
 
-Controlador - Servicio - Repositorio
+### Handler
+Se encarga de mappear el DTO recibido a una entidad, y devolver respuestas
+
+### Service
+Se encarga de la lógica de negocio 
+
+### Repository
+Se encarga de comunicarse con la Base de Datos mediante Queries SQL
 
 ### ESTRUCTURA DE DIRECTORIOS
 
