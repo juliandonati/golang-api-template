@@ -1,8 +1,8 @@
 ### TODO
 
-- TERMINAR DE IMPLEMENTAR REPOSITORIO
+- Agregar validación de campos
 
-- ¿Aplicar una interfaz genérica con los métodos genéricos para cada Repositorio? (Podría ser overengineering)
+- Agregar mapper
 
 - Middleware para errores globales
 
