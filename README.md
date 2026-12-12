@@ -1,5 +1,5 @@
 # Golang API Template
-Este repositorio contiene la plantilla de la que partiré para realizar APIs RESTful en GoLang.
+Este repositorio contiene la plantilla de la que partiré para realizar **APIs RESTful** en **GoLang**.
 
 Contiene lo básico y lo necesario, un ejemplo, y módulo de seguridad y autenticación.
 
@@ -13,10 +13,10 @@ Esta API RESTful abarca el dominio de un Usuario, que posee:
 
 
 ## STACK
-* Lenguaje de programación: GOLANG
-* Framework Web: GIN
-* ORM: GORM
-* DRIVER de BD: SQLITE (en memoria)
+* **Lenguaje de programación:** GOLANG
+* **Framework Web:** GIN
+* **ORM:** GORM
+* **DRIVER de BD:** SQLITE (en memoria)
 
 ## ARQUITECTURA
 
