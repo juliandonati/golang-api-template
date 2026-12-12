@@ -4,6 +4,8 @@
 
 - Agregar validación de campos
 
-- Agregar mapper
+- Agregar Tests unitarios
+
+- Agregar Tests de integración
 
 - Middleware para errores globales

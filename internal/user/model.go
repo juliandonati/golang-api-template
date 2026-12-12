@@ -2,6 +2,7 @@ package user
 
 import "time"
 
+// Las variables por valor son obligatorias. Las variables por referencia pueden ser nil.
 type User struct {
 	Id       uint64
 	Username string

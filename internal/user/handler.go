@@ -26,18 +26,15 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 
 	// TODO VALIDACIÓN DE CAMPOS
 
-	// TODO Crear mapper formal, como tiene que ser
-	user := &User{Username: registerDto.Username, Email: registerDto.Email, Password: registerDto.Password}
+	user := mapRegisterDtoToEntity(&registerDto)
 
-	err := h.service.RegisterUser(c, user)
+	err := h.service.registerUser(c, user)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "el usuario no pudo crearse, revisar campos"})
 		return
 	}
 
-	// TODO Crear mapper formal, como tiene que ser
-	c.JSON(http.StatusCreated, &CreatedUserDto{Id: user.Id, Username: user.Username, Email: user.Email,
-		CreatedAt: user.CreatedAt, UpdatedAt: user.UpdatedAt})
+	c.JSON(http.StatusCreated, mapEntityToCreatedUserDto(user))
 }
 
 func (h *Handler) GetByID(c *gin.Context) {
@@ -47,11 +44,11 @@ func (h *Handler) GetByID(c *gin.Context) {
 		return
 	}
 
-	user, err := h.service.GetByID(c.Request.Context(), id)
+	user, err := h.service.getByID(c.Request.Context(), id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
 		return
 	}
 
-	c.JSON(http.StatusOK, user)
+	c.JSON(http.StatusOK, mapEntityToUserPublicInfoDto(user))
 }

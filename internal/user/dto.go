@@ -16,6 +16,11 @@ type CreatedUserDto struct {
 	UpdatedAt time.Time
 }
 
+type UserPublicInfoDto struct {
+	Id       uint64
+	Username string
+}
+
 type LoginDto struct {
 	Username string
 	Password string

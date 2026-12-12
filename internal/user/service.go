@@ -3,8 +3,8 @@ package user
 import "context"
 
 type Service interface {
-	RegisterUser(ctx context.Context, user *User) error
-	GetByID(ctx context.Context, id uint64) (*User, error)
+	registerUser(ctx context.Context, user *User) error
+	getByID(ctx context.Context, id uint64) (*User, error)
 }
 
 type service struct {
@@ -15,10 +15,10 @@ func NewService(r Repository) Service {
 	return &service{repository: r}
 }
 
-func (s *service) RegisterUser(ctx context.Context, user *User) error {
-	return s.repository.RegisterUser(ctx, user)
+func (s *service) registerUser(ctx context.Context, user *User) error {
+	return s.repository.registerUser(ctx, user)
 }
 
-func (s *service) GetByID(ctx context.Context, id uint64) (*User, error) {
-	return s.repository.GetByID(ctx, id)
+func (s *service) getByID(ctx context.Context, id uint64) (*User, error) {
+	return s.repository.getByID(ctx, id)
 }
