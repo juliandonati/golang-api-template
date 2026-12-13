@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-api-template/internal/validation"
 )
 
 // El Handler no tiene interfaz porque no hace falta para el testing. En cambio, el Service y el Repository, si
@@ -19,12 +20,10 @@ func NewHandler(s Service) *Handler {
 func (h *Handler) RegisterUser(c *gin.Context) {
 	var registerDto RegisterDto
 
-	if err := c.BindJSON(&registerDto); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "petición de registro inválida"})
+	if err := c.ShouldBindJSON(&registerDto); err != nil {
+		c.JSON(http.StatusBadRequest, validation.FormatValidationErrors(err))
 		return
 	}
-
-	// TODO VALIDACIÓN DE CAMPOS
 
 	user := mapRegisterDtoToEntity(&registerDto)
 

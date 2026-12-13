@@ -2,8 +2,6 @@
 
 ### TODO
 
-- Agregar validación de campos
-
 - Agregar Tests unitarios
 
 - Agregar Tests de integración
