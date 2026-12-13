@@ -1,6 +1,11 @@
 package user
 
-import "context"
+import (
+	"context"
+	"net/http"
+
+	"github.com/golang-api-template/internal/errorx"
+)
 
 type Service interface {
 	registerUser(ctx context.Context, user *User) error
@@ -16,9 +21,28 @@ func NewService(r Repository) Service {
 }
 
 func (s *service) registerUser(ctx context.Context, user *User) error {
-	return s.repository.registerUser(ctx, user)
-}
+	existsByEmail, errEBE := s.repository.existsByEmail(ctx, user.Email)
+	if errEBE != nil {
+		return errorx.InternalError
+	}
+	if existsByEmail {
+		return errorx.NewAppError(http.StatusConflict, "El email ingresado ya se encuentra en uso")
+	}
 
+	existsByUsername, errEBU := s.repository.existsByUsername(ctx, user.Username)
+	if errEBU != nil {
+		return errorx.InternalError
+	}
+	if existsByUsername {
+		return errorx.NewAppError(http.StatusConflict, "El nombre de usuario ingresado ya se encuentra en uso")
+	}
+
+	if err := s.repository.registerUser(ctx, user); err != nil {
+		return errorx.InternalError
+	}
+
+	return nil
+}
 func (s *service) getByID(ctx context.Context, id uint64) (*User, error) {
 	return s.repository.getByID(ctx, id)
 }

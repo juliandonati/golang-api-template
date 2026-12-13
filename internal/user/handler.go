@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/validation"
 )
 
@@ -21,6 +22,7 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 	var registerDto RegisterDto
 
 	if err := c.ShouldBindJSON(&registerDto); err != nil {
+		c.Error(err)
 		c.JSON(http.StatusBadRequest, validation.FormatValidationErrors(err))
 		return
 	}
@@ -29,7 +31,7 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 
 	err := h.service.registerUser(c, user)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "el usuario no pudo crearse, revisar campos"})
+		c.Error(err)
 		return
 	}
 
@@ -39,13 +41,13 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 func (h *Handler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
+		errorx.NewAppError(http.StatusBadRequest, "Id inválido")
 		return
 	}
 
 	user, err := h.service.getByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
+		errorx.NewResourceNotFoundError("Usuario no encontrado")
 		return
 	}
 

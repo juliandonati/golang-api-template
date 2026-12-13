@@ -9,6 +9,8 @@ import (
 type Repository interface {
 	registerUser(ctx context.Context, user *User) error
 	getByID(ctx context.Context, id uint64) (*User, error)
+	existsByUsername(ctx context.Context, username string) (bool, error)
+	existsByEmail(ctx context.Context, email string) (bool, error)
 }
 
 type repository struct {
@@ -31,4 +33,18 @@ func (r *repository) getByID(ctx context.Context, id uint64) (*User, error) {
 	}
 
 	return &user, nil
+}
+
+func (r *repository) existsByUsername(ctx context.Context, username string) (bool, error) {
+	var exists bool
+	err := r.db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", username).Scan(&exists).Error
+
+	return exists, err
+}
+
+func (r *repository) existsByEmail(ctx context.Context, email string) (bool, error) {
+	var exists bool
+	err := r.db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error
+
+	return exists, err
 }

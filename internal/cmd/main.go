@@ -12,6 +12,8 @@ import (
 
 	// Package de User
 	"github.com/golang-api-template/internal/user"
+
+	"github.com/golang-api-template/internal/errorx"
 )
 
 func main() {
@@ -31,6 +33,9 @@ func main() {
 	userHandler := user.NewHandler(userService)
 
 	router := gin.Default()
+
+	// Envolver Routers con el Middleware
+	router.Use(errorx.ErrorHandler())
 
 	// User Routes
 	router.GET("/users/:id", userHandler.GetByID)
