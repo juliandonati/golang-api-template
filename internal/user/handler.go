@@ -50,6 +50,5 @@ func (h *Handler) GetByID(c *gin.Context) {
 		c.Error(errorx.NewResourceNotFoundError("Usuario no encontrado"))
 		return
 	}
-
 	c.JSON(http.StatusOK, mapEntityToUserPublicInfoDto(user))
 }

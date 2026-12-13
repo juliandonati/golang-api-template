@@ -2,8 +2,6 @@
 
 ### TODO
 
-- Agregar hasheo de contraseñas
-
 - Agregar rutas protegidas
 
 - Agregar Tests unitarios
