@@ -41,13 +41,13 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 func (h *Handler) GetByID(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		errorx.NewAppError(http.StatusBadRequest, "Id inválido")
+		c.Error(errorx.NewAppError(http.StatusBadRequest, "Id inválido"))
 		return
 	}
 
 	user, err := h.service.getByID(c.Request.Context(), id)
 	if err != nil {
-		errorx.NewResourceNotFoundError("Usuario no encontrado")
+		c.Error(errorx.NewResourceNotFoundError("Usuario no encontrado"))
 		return
 	}
 

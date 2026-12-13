@@ -2,8 +2,10 @@
 
 ### TODO
 
+- Agregar hasheo de contraseñas
+
+- Agregar rutas protegidas
+
 - Agregar Tests unitarios
 
 - Agregar Tests de integración
-
-- Middleware para errores globales

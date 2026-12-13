@@ -20,6 +20,11 @@ Esta API RESTful abarca el dominio de un Usuario, que posee:
 
 ## ARQUITECTURA
 
+### Middleware
+
+#### ErrorHandler
+Recibe el error ocurrido, si lo hay, en el handler, y devuelve una respuesta en JSON limpia y ordenada.
+
 ### Handler
 Se encarga de mappear el DTO recibido a una entidad, y devolver respuestas
 
