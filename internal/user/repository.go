@@ -6,19 +6,11 @@ import (
 	"gorm.io/gorm"
 )
 
-type Repository interface {
-	registerUser(ctx context.Context, user *User) error
-	getByID(ctx context.Context, id uint64) (*User, error)
-	existsByUsername(ctx context.Context, username string) (bool, error)
-	existsByEmail(ctx context.Context, email string) (bool, error)
-	getByUsername(ctx context.Context, username string) (*User, error)
-}
-
 type repository struct {
 	db *gorm.DB
 }
 
-func NewRepository(newDB *gorm.DB) Repository {
+func NewRepository(newDB *gorm.DB) *repository {
 	return &repository{db: newDB}
 }
 

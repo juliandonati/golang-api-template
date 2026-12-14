@@ -6,12 +6,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// Las variables por valor son obligatorias. Las variables por referencia pueden ser nil.
 var (
 	ROLE_USER  string = "ROLE_USER"
 	ROLE_ADMIN string = "ROLE_ADMIN"
 )
 
+// Las variables por valor son obligatorias. Las variables por referencia pueden ser nil.
 type User struct {
 	Id       uint64
 	Username string

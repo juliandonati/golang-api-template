@@ -14,10 +14,12 @@ import (
 	"gorm.io/gorm"
 )
 
-type Service interface {
+type Repository interface {
 	registerUser(ctx context.Context, user *User) error
 	getByID(ctx context.Context, id uint64) (*User, error)
-	login(ctx context.Context, loginEntity *User) (*TokenDetails, error)
+	existsByUsername(ctx context.Context, username string) (bool, error)
+	existsByEmail(ctx context.Context, email string) (bool, error)
+	getByUsername(ctx context.Context, username string) (*User, error)
 }
 
 type service struct {
@@ -26,7 +28,7 @@ type service struct {
 	jwtDuration string
 }
 
-func NewService(r Repository, jwtKey string, jwtDuration string) Service {
+func NewService(r Repository, jwtKey string, jwtDuration string) *service {
 	return &service{repository: r, jwtKey: jwtKey, jwtDuration: jwtDuration}
 }
 

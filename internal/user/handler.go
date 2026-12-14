@@ -1,6 +1,7 @@
 package user
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -12,6 +13,12 @@ import (
 // El Handler no tiene interfaz porque no hace falta para el testing. En cambio, el Service y el Repository, si
 type Handler struct {
 	service Service
+}
+
+type Service interface {
+	registerUser(ctx context.Context, user *User) error
+	getByID(ctx context.Context, id uint64) (*User, error)
+	login(ctx context.Context, loginEntity *User) (*TokenDetails, error)
 }
 
 func NewHandler(s Service) *Handler {
