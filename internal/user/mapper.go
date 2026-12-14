@@ -6,6 +6,7 @@ func mapRegisterDtoToEntity(dto *RegisterDto) *User {
 		Username: dto.Username,
 		Email:    dto.Email,
 		Password: dto.Password,
+		Role:     ROLE_USER,
 	}
 }
 
@@ -21,6 +22,7 @@ func mapEntityToCreatedUserDto(entity *User) *CreatedUserDto {
 		Id:        entity.Id,
 		Username:  entity.Username,
 		Email:     entity.Email,
+		Role:      entity.Role,
 		CreatedAt: entity.CreatedAt,
 		UpdatedAt: entity.UpdatedAt,
 	}

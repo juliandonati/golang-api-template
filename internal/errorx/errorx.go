@@ -6,6 +6,7 @@ type AppError struct {
 }
 
 var InternalError = &AppError{StatusCode: 500, Text: "Ha ocurrido un error interno."}
+var UnauthorizedLoginError = &AppError{StatusCode: 401, Text: "La combinación de nombre y contraseña ingresada no existe"}
 
 func NewAppError(code int, desc string) error {
 	return &AppError{StatusCode: code, Text: desc}

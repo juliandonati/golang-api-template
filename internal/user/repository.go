@@ -11,6 +11,7 @@ type Repository interface {
 	getByID(ctx context.Context, id uint64) (*User, error)
 	existsByUsername(ctx context.Context, username string) (bool, error)
 	existsByEmail(ctx context.Context, email string) (bool, error)
+	getByUsername(ctx context.Context, username string) (*User, error)
 }
 
 type repository struct {
@@ -27,6 +28,16 @@ func (r *repository) registerUser(ctx context.Context, user *User) error {
 
 func (r *repository) getByID(ctx context.Context, id uint64) (*User, error) {
 	user, err := gorm.G[User](r.db).Where("id = ?", id).First(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
+}
+
+func (r *repository) getByUsername(ctx context.Context, username string) (*User, error) {
+	user, err := gorm.G[User](r.db).Where("username = ?", username).First(ctx)
 
 	if err != nil {
 		return nil, err

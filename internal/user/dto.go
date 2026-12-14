@@ -13,6 +13,7 @@ type CreatedUserDto struct {
 	Id        uint64
 	Username  string
 	Email     string
+	Role      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

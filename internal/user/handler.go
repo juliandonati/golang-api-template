@@ -22,7 +22,6 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 	var registerDto RegisterDto
 
 	if err := c.ShouldBindJSON(&registerDto); err != nil {
-		c.Error(err)
 		c.JSON(http.StatusBadRequest, validation.FormatValidationErrors(err))
 		return
 	}
@@ -38,7 +37,28 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 	c.JSON(http.StatusCreated, mapEntityToCreatedUserDto(user))
 }
 
-func (h *Handler) GetByID(c *gin.Context) {
+func (h *Handler) Login(c *gin.Context) {
+	var loginDto LoginDto
+
+	if err := c.ShouldBindJSON(&loginDto); err != nil {
+		// TODO ver si los errores de validación se pueden hacer de forma mas limpia, incorporandolos en el ErrorHandler.
+		c.JSON(http.StatusBadRequest, validation.FormatValidationErrors(err))
+		return
+	}
+
+	TokenDetails, err := h.service.login(c, mapLoginDtoToEntity(&loginDto))
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"access_token": TokenDetails.AccessToken,
+		"token_type":   TOKEN_TYPE,
+		"expires_in":   TokenDetails.TokenDurationNumber})
+}
+
+func (h *Handler) GetPublicInfoByID(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
 		c.Error(errorx.NewAppError(http.StatusBadRequest, "Id inválido"))
@@ -47,7 +67,7 @@ func (h *Handler) GetByID(c *gin.Context) {
 
 	user, err := h.service.getByID(c.Request.Context(), id)
 	if err != nil {
-		c.Error(errorx.NewResourceNotFoundError("Usuario no encontrado"))
+		c.Error(err)
 		return
 	}
 	c.JSON(http.StatusOK, mapEntityToUserPublicInfoDto(user))

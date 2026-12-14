@@ -7,3 +7,5 @@
 - Agregar Tests unitarios
 
 - Agregar Tests de integración
+
+- Agregar Dockerización
