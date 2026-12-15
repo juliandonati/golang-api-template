@@ -14,6 +14,7 @@ import (
 	"gorm.io/gorm"
 
 	// Package de User
+	"github.com/golang-api-template/internal/securityx/auth"
 	"github.com/golang-api-template/internal/user"
 
 	"github.com/golang-api-template/internal/errorx"
@@ -38,8 +39,11 @@ func main() {
 
 	// Inicialización e inyección de dependencias
 	userRepository := user.NewRepository(db)
-	userService := user.NewService(userRepository, jwtKey, jwtDuration)
+	userService := user.NewService(userRepository)
 	userHandler := user.NewHandler(userService)
+
+	authService := auth.NewService(userRepository, jwtKey, jwtDuration)
+	authHandler := auth.NewHandler(authService)
 
 	router := gin.Default()
 
@@ -50,9 +54,9 @@ func main() {
 
 		// User Routes
 		api.GET("/users/:id", userHandler.GetPublicInfoByID)
-		// TODO crear un handler de auth y poner ahí los métodos siguientes
-		api.POST("/auth/register", userHandler.RegisterUser)
-		api.POST("/auth/login", userHandler.Login)
+
+		api.POST("/auth/register", authHandler.RegisterUser)
+		api.POST("/auth/login", authHandler.Login)
 	}
 
 	// Arrancamos el server (La dirección especificada es de donde escucha las peticiones)

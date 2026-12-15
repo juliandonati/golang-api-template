@@ -14,11 +14,11 @@ func NewRepository(newDB *gorm.DB) *repository {
 	return &repository{db: newDB}
 }
 
-func (r *repository) registerUser(ctx context.Context, user *User) error {
+func (r *repository) RegisterUser(ctx context.Context, user *User) error {
 	return gorm.G[User](r.db).Create(ctx, user)
 }
 
-func (r *repository) getByID(ctx context.Context, id uint64) (*User, error) {
+func (r *repository) GetByID(ctx context.Context, id uint64) (*User, error) {
 	user, err := gorm.G[User](r.db).Where("id = ?", id).First(ctx)
 
 	if err != nil {
@@ -28,7 +28,7 @@ func (r *repository) getByID(ctx context.Context, id uint64) (*User, error) {
 	return &user, nil
 }
 
-func (r *repository) getByUsername(ctx context.Context, username string) (*User, error) {
+func (r *repository) GetByUsername(ctx context.Context, username string) (*User, error) {
 	user, err := gorm.G[User](r.db).Where("username = ?", username).First(ctx)
 
 	if err != nil {
@@ -38,14 +38,14 @@ func (r *repository) getByUsername(ctx context.Context, username string) (*User,
 	return &user, nil
 }
 
-func (r *repository) existsByUsername(ctx context.Context, username string) (bool, error) {
+func (r *repository) ExistsByUsername(ctx context.Context, username string) (bool, error) {
 	var exists bool
 	err := r.db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", username).Scan(&exists).Error
 
 	return exists, err
 }
 
-func (r *repository) existsByEmail(ctx context.Context, email string) (bool, error) {
+func (r *repository) ExistsByEmail(ctx context.Context, email string) (bool, error) {
 	var exists bool
 	err := r.db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error
 
