@@ -2,8 +2,6 @@
 
 ### TODO
 
-- Realizar diagrama de secuencia de registro
-
 - Realizar diagrama de secuencia de login
 
 - Agregar Tests unitarios
