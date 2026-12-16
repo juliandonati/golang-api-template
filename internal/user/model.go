@@ -11,10 +11,10 @@ var (
 
 // Las variables por valor son obligatorias. Las variables por referencia pueden ser nil.
 type User struct {
-	Id       uint64
-	Username string
-	Email    string
-	Password string
+	Id           uint64
+	Username     string
+	Email        string
+	PasswordHash string
 
 	Role string
 

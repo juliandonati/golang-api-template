@@ -9,7 +9,6 @@ func MapEntityToCreatedUserDto(entity *User) *CreatedUserDto {
 		Email:     entity.Email,
 		Role:      entity.Role,
 		CreatedAt: entity.CreatedAt,
-		UpdatedAt: entity.UpdatedAt,
 	}
 }
 

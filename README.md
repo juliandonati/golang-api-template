@@ -18,7 +18,11 @@ Esta API RESTful abarca el dominio de un Usuario, que posee:
 * **ORM:** GORM
 * **DRIVER de BD:** SQLITE (en memoria)
 
-## ARQUITECTURA
+## ARQUITECTURA 
+
+---
+[VER DIAGRAMAS](./docs/diagrams/DIAGRAMS.md)
+---
 
 ### Middleware
 

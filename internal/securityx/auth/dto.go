@@ -10,8 +10,8 @@ type TokenDetails struct {
 }
 
 type UserClaims struct {
-	Username string `json:"username"`
-	Role     string `json:"role"`
+	Id   uint64 `json:"user_id"`
+	Role string `json:"role"`
 	jwt.RegisteredClaims
 }
 
