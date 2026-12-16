@@ -14,7 +14,7 @@ func NewRepository(newDB *gorm.DB) *repository {
 	return &repository{db: newDB}
 }
 
-func (r *repository) RegisterUser(ctx context.Context, user *User) error {
+func (r *repository) SaveUser(ctx context.Context, user *User) error {
 	return gorm.G[User](r.db).Create(ctx, user)
 }
 

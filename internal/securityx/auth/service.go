@@ -20,7 +20,7 @@ type UserRepository interface {
 	GetByUsername(c context.Context, username string) (*user.User, error)
 	ExistsByUsername(c context.Context, username string) (bool, error)
 	ExistsByEmail(c context.Context, email string) (bool, error)
-	RegisterUser(c context.Context, user *user.User) error
+	SaveUser(c context.Context, user *user.User) error
 }
 
 type service struct {
@@ -104,7 +104,7 @@ func (s *service) registerUser(ctx context.Context, user *user.User) error {
 	}
 	user.PasswordHash = string(hashedPassword)
 
-	if err := s.repository.RegisterUser(ctx, user); err != nil {
+	if err := s.repository.SaveUser(ctx, user); err != nil {
 		return errorx.InternalError
 	}
 

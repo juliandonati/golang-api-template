@@ -1,4 +1,4 @@
-## [GoLang API Template](./README.md) >> [DIAGRAMAS](./DIAGRAMS.md) >>  DTO
+## [GoLang API Template](./README.md) >> [Diagramas](./DIAGRAMS.md) >>  DTO
 
 # Diagramas de DTO
 Categorizados por el dominio al que pertenecen los datos

@@ -1,4 +1,4 @@
-## [GoLang API Template](../../README.md) >> DIAGRAMAS
+## [GoLang API Template](../../README.md) >> Diagramas
 
 ## Vista estática
 
@@ -6,3 +6,5 @@
 2. [Diagramas de DTO](./DTO.md)
 
 ## Vista dinámica
+
+1. [Procesos de Autentificación](./AUTH.md)
