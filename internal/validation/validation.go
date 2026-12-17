@@ -8,13 +8,13 @@ import (
 	"github.com/golang-api-template/internal/errorx"
 )
 
-func FormatValidationErrors(err error) *errorx.ErrorResponse {
+func GetValidationErrors(err error) error {
 	var ve validator.ValidationErrors
 
 	// Vemos si el error viene de la validación, y si no, devolvemos un error alternativo
 	// errors.As chequea que al menos un error de la cadena de errores de 'err' sea del mismo tipo y devuelve un bool acorde. Además, lo copia a &ve
 	if !errors.As(err, &ve) {
-		return &errorx.ErrorResponse{Error: "JSON inválido"}
+		return errorx.BadRequestError
 	}
 
 	formattedErrorMap := make(map[string]string, len(ve))
@@ -22,7 +22,7 @@ func FormatValidationErrors(err error) *errorx.ErrorResponse {
 		formattedErrorMap[strings.ToLower(fieldError.Field())] = formatFieldError(fieldError)
 	}
 
-	return &errorx.ErrorResponse{Error: "Datos inválidos", Fields: &formattedErrorMap}
+	return errorx.NewFieldsError(formattedErrorMap)
 }
 
 func formatFieldError(fieldError validator.FieldError) string {

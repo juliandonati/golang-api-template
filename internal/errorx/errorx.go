@@ -5,8 +5,9 @@ import (
 )
 
 type AppError struct {
-	StatusCode int
-	Text       string
+	StatusCode int               `json:"status_code"`
+	Text       string            `json:"text"`
+	Fields     map[string]string `json:"fields,omitempty"`
 }
 
 func (e *AppError) Error() string {
@@ -22,7 +23,7 @@ func (e *AppError) Is(target error) bool {
 }
 
 var InternalError = &AppError{StatusCode: 500, Text: "Ha ocurrido un error interno."}
-var BadRequestERror = &AppError{StatusCode: 400, Text: "Petición inválida"}
+var BadRequestError = &AppError{StatusCode: 400, Text: "Petición inválida"}
 var UnauthorizedLoginError = &AppError{StatusCode: 401, Text: "La combinación de nombre y contraseña ingresada no existe"}
 
 func NewAppError(code int, desc string) error {
@@ -31,4 +32,8 @@ func NewAppError(code int, desc string) error {
 
 func NewResourceNotFoundError(desc string) error {
 	return NewAppError(404, desc)
+}
+
+func NewFieldsError(fields map[string]string) error {
+	return &AppError{StatusCode: 400, Text: "Petición inválida, revisa los campos introducidos", Fields: fields}
 }

@@ -27,7 +27,7 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 	var registerDto RegisterDto
 
 	if err := c.ShouldBindJSON(&registerDto); err != nil {
-		c.JSON(http.StatusBadRequest, validation.FormatValidationErrors(err))
+		c.Error(validation.GetValidationErrors(err))
 		return
 	}
 
@@ -47,7 +47,7 @@ func (h *Handler) Login(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&loginDto); err != nil {
 		// TODO ver si los errores de validación se pueden hacer de forma mas limpia, incorporandolos en el ErrorHandler.
-		c.JSON(http.StatusBadRequest, validation.FormatValidationErrors(err))
+		c.Error(validation.GetValidationErrors(err))
 		return
 	}
 

@@ -2,8 +2,6 @@
 
 ### TODO
 
-- Hacer validation compatible con middleware de errores
-
 - Hacer funciones/structs genéricos para assert y verify
 
 - Agregar Tests de integración de User
