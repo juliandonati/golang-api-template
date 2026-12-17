@@ -2,8 +2,6 @@
 
 ### TODO
 
-- Hacer funciones/structs genéricos para assert y verify
-
 - Agregar Tests de integración de User
   
 - Agregar Tests unitarios de AuthService

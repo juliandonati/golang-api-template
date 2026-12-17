@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/golang-api-template/internal/errorx"
+	"github.com/golang-api-template/internal/testx"
 	"gorm.io/gorm"
 )
 
@@ -48,16 +49,16 @@ func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("No se esperaba un error, y se obtuvo %v", err.Error())
 	}
-	AssertNotNil(t, "user", user)
+	testx.AssertNotNil(t, "user", user)
 
-	AssertEquals(t, "id", mockId, user.Id)
-	AssertEquals(t, "username", mockUsername, user.Username)
-	AssertEquals(t, "email", mockEmail, user.Email)
-	AssertEquals(t, "passwordHash", mockPHash, user.PasswordHash)
-	AssertEquals(t, "Role", mockRole, user.Role)
-	AssertEquals(t, "createdAt", mockCAt, user.CreatedAt)
-	AssertEquals(t, "updatedAt", mockUAt, user.UpdatedAt)
-	AssertCalls(t, "r.GetById", 1, mockRepo.GetByIDCalls)
+	testx.AssertEquals(t, "id", mockId, user.Id)
+	testx.AssertEquals(t, "username", mockUsername, user.Username)
+	testx.AssertEquals(t, "email", mockEmail, user.Email)
+	testx.AssertEquals(t, "passwordHash", mockPHash, user.PasswordHash)
+	testx.AssertEquals(t, "Role", mockRole, user.Role)
+	testx.AssertEquals(t, "createdAt", mockCAt, user.CreatedAt)
+	testx.AssertEquals(t, "updatedAt", mockUAt, user.UpdatedAt)
+	testx.AssertCalls(t, "r.GetById", 1, mockRepo.GetByIDCalls)
 	// Fijarse cuantas veces se ejecuta una función
 }
 
@@ -70,37 +71,9 @@ func TestGetPublicInfoByIdThrowsNotFoundError(t *testing.T) {
 	user, err := service.getPublicInfoByID(t.Context(), 3)
 
 	// Assert
-	AssertNil(t, "user", user)
+	testx.AssertNil(t, "user", user)
 	if !errors.Is(err, errorx.NewResourceNotFoundError("")) {
 		t.Fatalf("Se esperaba un error %v y se encontró %v", errorx.NewResourceNotFoundError("Usuario no encontrado"), err.Error())
 	}
-	AssertCalls(t, "GetById", 1, mockRepo.GetByIDCalls)
-}
-
-func AssertNil[T any](t *testing.T, fieldName string, received *T) {
-	t.Helper()
-	if received != nil {
-		t.Fatalf("Se esperaba que %s fuera nil y no lo es", fieldName)
-	}
-}
-
-func AssertNotNil[T any](t *testing.T, fieldName string, received *T) {
-	t.Helper()
-	if received == nil {
-		t.Fatalf("Se esperaba un %s y se obtuvo nil", fieldName)
-	}
-}
-
-func AssertEquals[T comparable](t *testing.T, fieldName string, expected, received T) {
-	t.Helper()
-	if expected != received {
-		t.Fatalf("%s devuelto no esperado, debía dar %v y dió %v", fieldName, expected, received)
-	}
-}
-
-func AssertCalls(t *testing.T, funcName string, expected uint, called uint) {
-	t.Helper()
-	if expected != called {
-		t.Fatalf("%s debería haberse llamado %v veces, pero se llamó %v veces", funcName, expected, called)
-	}
+	testx.AssertCalls(t, "GetById", 1, mockRepo.GetByIDCalls)
 }

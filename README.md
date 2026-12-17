@@ -18,6 +18,10 @@ Esta API RESTful abarca el dominio de un Usuario, que posee:
 * **ORM:** GORM
 * **DRIVER de BD:** SQLITE (en memoria)
 
+---
+Para los tests:
+* github.com/stretchr/testify | Asserts
+
 ## ARQUITECTURA 
 
 ---
@@ -52,3 +56,12 @@ Se encarga de comunicarse con la Base de Datos mediante Queries SQL
       - dto.go (dtos de 'user', RegisterDto, LoginDto, etc.)
 ---
 ### [LISTA DE COSAS POR HACER](./TODO.md)
+
+## ¿Cómo usar?
+
+Primero, debes establecer las siguientes variables de entorno:
+* JWT_KEY
+* JWT_DURATION (en segundos)
+* ACTIVE_PROFILE (dev, test, o prod)
+* DB_ADDRESS
+* DB_PASSWORD

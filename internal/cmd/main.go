@@ -2,17 +2,15 @@ package main
 
 import (
 	"log"
-	"os"
-
-	"github.com/joho/godotenv"
 
 	// GIN
 	"github.com/gin-gonic/gin"
 
-	// Dialecto de SQLITE para GORM, y GORM
-	"github.com/glebarez/sqlite"
+	// Dialecto de POSTGRESQL para GORM, y GORM
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
+	"github.com/golang-api-template/internal/configx"
 	// Package de User
 	"github.com/golang-api-template/internal/securityx/auth"
 	"github.com/golang-api-template/internal/user"
@@ -22,14 +20,10 @@ import (
 
 func main() {
 	// Carga de variables de entorno
-	if err := godotenv.Load(); err != nil {
-		log.Fatal("Un error ocurrió al intentar cargar las variables de entorno:\n" + err.Error())
-	}
-	jwtKey := os.Getenv("JWT_KEY")
-	jwtDuration := os.Getenv("JWT_DURATION")
+	config := configx.Load()
 
 	// Inicializar la Base de Datos (en memoria)
-	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(config.DBDSN), &gorm.Config{})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -42,7 +36,7 @@ func main() {
 	userService := user.NewService(userRepository)
 	userHandler := user.NewHandler(userService)
 
-	authService := auth.NewService(userRepository, jwtKey, jwtDuration)
+	authService := auth.NewService(userRepository, config.JWTKey, config.JWTDuration)
 	authHandler := auth.NewHandler(authService)
 
 	router := gin.Default()
