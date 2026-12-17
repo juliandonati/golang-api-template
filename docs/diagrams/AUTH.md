@@ -1,4 +1,4 @@
-## [GoLang API Template](./README.md) >> [Diagramas](./DIAGRAMS.md) >>  Procesos de Autentificación
+## [GoLang API Template](../../README.md) >> [Diagramas](./DIAGRAMS.md) >>  Procesos de Autentificación
 
 # Diagramas de Procesos de Autentificación
 

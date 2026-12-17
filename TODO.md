@@ -2,14 +2,20 @@
 
 ### TODO
 
-- Realizar diagrama de secuencia de login
+- Hacer validation compatible con middleware de errores
 
-- Agregar Tests unitarios
+- Hacer funciones/structs genéricos para assert y verify
 
-- Agregar Tests de integración
+- Agregar Tests de integración de User
+  
+- Agregar Tests unitarios de AuthService
+
+- Agregar Tests de integración de Auth
 
 - Implementar y usar middleware de securityx
 
 - Agregar rutas protegidas
 
 - Agregar Dockerización
+
+- Actualizar estructura de directorios en el README.md

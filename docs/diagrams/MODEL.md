@@ -1,4 +1,4 @@
-## [GoLang API Template](./README.md) >> [Diagramas](./DIAGRAMS.md) >>  MODEL
+## [GoLang API Template](../../README.md) >> [Diagramas](./DIAGRAMS.md) >>  MODEL
 
 # Diagramas de MODEL
 
