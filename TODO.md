@@ -14,4 +14,8 @@
 
 - Agregar Dockerización
 
+- Agregar parte de instalar docker, y abrirlo cuando se realizan los tests en el README.md
+
+- Actualizar variables de entorno de ejemplo de prod en README.md 
+
 - Actualizar estructura de directorios en el README.md
