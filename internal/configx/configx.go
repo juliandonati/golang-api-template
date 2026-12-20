@@ -8,6 +8,11 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var (
+	DEV_PROFILE  = "dev"
+	PROD_PROFILE = "prod"
+)
+
 type Config struct {
 	ActiveProfile string
 	DBDSN         string
@@ -26,13 +31,14 @@ func Load() *Config {
 		log.Fatalf("Un error ocurrió al intentar cargar las variables de entorno de %s:\n%v", activeProfile, err.Error())
 	}
 
+	dbUsername, dbPassword, dbName := os.Getenv("DB_USERNAME"), os.Getenv("DB_PASSWORD"), os.Getenv("DB_NAME")
 	var dsn string
 	switch activeProfile {
 	case "prod":
 		// Cuando settee PROD, agregar su armado de dirección, compuesta por USERNAME, PASSWORD, etc.
 		break
 	default:
-		dsn = os.Getenv("DBDSN")
+		dsn = fmt.Sprintf("postgres://%s:%s@localhost:5432/%s?sslmode=disable", dbUsername, dbPassword, dbName)
 	}
 
 	return &Config{
