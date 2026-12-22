@@ -39,13 +39,13 @@ func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 		time.Date(2020, 11, 10, 2, 41, 1, 0, time.UTC),
 		time.Date(2022, 11, 10, 2, 41, 1, 0, time.UTC)
 	mockUser := &User{
-		Id:           mockId,
-		Username:     mockUsername,
-		Email:        mockEmail,
-		PasswordHash: mockPHash,
-		Role:         mockRole,
-		CreatedAt:    mockCAt,
-		UpdatedAt:    mockUAt,
+		Id:        mockId,
+		Username:  mockUsername,
+		Email:     mockEmail,
+		Password:  mockPHash,
+		Role:      mockRole,
+		CreatedAt: mockCAt,
+		UpdatedAt: mockUAt,
 	}
 	mockRepo := new(mockRepository)
 	mockRepo.On("GetByID", mock.Anything, uint64(1)).Return(mockUser, nil).Once()
@@ -61,7 +61,7 @@ func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 	assert.Equal(t, mockId, user.Id, "El id del usuario debía ser %d pero es %d", mockId, user.Id)
 	assert.Equal(t, mockUsername, user.Username, "El username del usuario debía ser %s pero es %s", mockUsername, user.Username)
 	assert.Equal(t, mockEmail, user.Email, "El email del usuario debía ser %s pero es %s", mockEmail, user.Email)
-	assert.Equal(t, mockPHash, user.PasswordHash, "El passwordHash del usuario debía ser %s pero es %s", mockPHash, user.PasswordHash)
+	assert.Equal(t, mockPHash, user.Password, "El passwordHash del usuario debía ser %s pero es %s", mockPHash, user.Password)
 	assert.Equal(t, mockRole, user.Role, "El role del usuario debía ser %s pero es %s", mockRole, user.Role)
 	assert.Equal(t, mockCAt, user.CreatedAt, "El createdAt del usuario debía ser %v pero es %v", mockCAt, user.CreatedAt)
 	assert.Equal(t, mockUAt, user.UpdatedAt, "El updatedAt del usuario debía ser %v pero es %v", mockUAt, user.UpdatedAt)

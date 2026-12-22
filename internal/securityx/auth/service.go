@@ -48,7 +48,7 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*Token
 		return nil, errorx.InternalError
 	}
 
-	if !securityx.Matches(user.PasswordHash, loginEntity.PasswordHash) {
+	if !securityx.Matches(user.Password, loginEntity.Password) {
 		return nil, errorx.UnauthorizedLoginError
 	}
 
@@ -97,12 +97,12 @@ func (s *service) registerUser(ctx context.Context, user *user.User) error {
 	}
 
 	// Hasheo de contraseña
-	hashedPassword, errHash := securityx.HashPassword(user.PasswordHash)
+	hashedPassword, errHash := securityx.HashPassword(user.Password)
 	if errHash != nil {
 		log.Printf("Error al hashear la contraseña de %s:\n%s", user.Username, errHash.Error())
 		return errorx.InternalError
 	}
-	user.PasswordHash = string(hashedPassword)
+	user.Password = string(hashedPassword)
 
 	if err := s.repository.SaveUser(ctx, user); err != nil {
 		return errorx.InternalError

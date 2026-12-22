@@ -147,31 +147,31 @@ func GetTestUsers() []User {
 
 	return []User{
 		{
-			Id:           1,
-			Username:     "admin_master",
-			Email:        "admin@miapp.com",
-			PasswordHash: "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy", // hash dummy de bcrypt
-			Role:         ROLE_ADMIN,
-			CreatedAt:    baseTime,
-			UpdatedAt:    baseTime,
+			Id:        1,
+			Username:  "admin_master",
+			Email:     "admin@miapp.com",
+			Password:  "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy", // hash dummy de bcrypt
+			Role:      ROLE_ADMIN,
+			CreatedAt: baseTime,
+			UpdatedAt: baseTime,
 		},
 		{
-			Id:           2,
-			Username:     "juan_perez",
-			Email:        "juan.perez@example.com",
-			PasswordHash: "$2a$10$wT.7V6N3H2Z1Y4X5W6V7U8O9P0Q1R2S3T4U5V6W7X8Y9Z0A1B2C3D",
-			Role:         ROLE_USER,
-			CreatedAt:    baseTime.Add(24 * time.Hour),
-			UpdatedAt:    baseTime.Add(24 * time.Hour),
+			Id:        2,
+			Username:  "juan_perez",
+			Email:     "juan.perez@example.com",
+			Password:  "$2a$10$wT.7V6N3H2Z1Y4X5W6V7U8O9P0Q1R2S3T4U5V6W7X8Y9Z0A1B2C3D",
+			Role:      ROLE_USER,
+			CreatedAt: baseTime.Add(24 * time.Hour),
+			UpdatedAt: baseTime.Add(24 * time.Hour),
 		},
 		{
-			Id:           3,
-			Username:     "maria_gomez",
-			Email:        "maria.gomez@example.com",
-			PasswordHash: "$2a$10$aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4cD5eF6gH7iJ",
-			Role:         ROLE_USER,
-			CreatedAt:    baseTime.Add(48 * time.Hour),
-			UpdatedAt:    baseTime.Add(72 * time.Hour), // Simula una actualización posterior
+			Id:        3,
+			Username:  "maria_gomez",
+			Email:     "maria.gomez@example.com",
+			Password:  "$2a$10$aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4cD5eF6gH7iJ",
+			Role:      ROLE_USER,
+			CreatedAt: baseTime.Add(48 * time.Hour),
+			UpdatedAt: baseTime.Add(72 * time.Hour), // Simula una actualización posterior
 		},
 	}
 }

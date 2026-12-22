@@ -3,8 +3,6 @@
 ### TODO
 
 - Terminar CRUD de la capa de User (separada de Auth)
-
-- Fijarse como reutilizar un solo contenedor de testing para TODOS los paquetes
   
 - Agregar Tests unitarios de AuthService
 
