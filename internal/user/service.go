@@ -10,6 +10,7 @@ import (
 
 type Repository interface {
 	GetByID(ctx context.Context, id uint64) (*User, error)
+	SaveUser(ctx context.Context, user *User) error
 }
 
 type service struct {

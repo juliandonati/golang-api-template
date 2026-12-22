@@ -3,7 +3,6 @@ package testx
 import (
 	"context"
 	"log"
-	"os/user"
 	"testing"
 
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -57,6 +56,5 @@ func SetupTestDatabase(ctx context.Context) (string, *gorm.DB, *postgres.Postgre
 	}
 	db, err := gorm.Open(gormPostgres.Open(connStr))
 
-	db.AutoMigrate(&user.User{})
 	return connStr, db, postgresContainer
 }

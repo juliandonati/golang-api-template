@@ -2,13 +2,17 @@
 
 ### TODO
 
-- Agregar Tests de integración de User
+- Terminar CRUD de la capa de User (separada de Auth)
+
+- Fijarse como reutilizar un solo contenedor de testing para TODOS los paquetes
   
 - Agregar Tests unitarios de AuthService
 
 - Agregar Tests de integración de Auth
 
 - Implementar y usar middleware de securityx
+
+- Implementar y usar middleware de CORS
 
 - Agregar rutas protegidas
 
@@ -19,3 +23,5 @@
 - Actualizar variables de entorno de ejemplo de prod en README.md 
 
 - Actualizar estructura de directorios en el README.md
+
+- Agregar ejemplos de todas las relaciones (Many to Many, One to Many, One to One)

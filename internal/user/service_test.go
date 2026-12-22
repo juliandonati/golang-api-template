@@ -23,6 +23,8 @@ func (r *mockRepoStruct) GetByID(ctx context.Context, id uint64) (*User, error) 
 	return r.mockUser, r.mockError
 }
 
+func (r *mockRepoStruct) SaveUser(ctx context.Context, user *User) error { return r.mockError }
+
 func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 	// Arrange
 	mockId, mockUsername, mockEmail, mockPHash, mockRole, mockCAt, mockUAt :=
