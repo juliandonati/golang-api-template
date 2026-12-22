@@ -2,28 +2,35 @@ package user
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/golang-api-template/internal/errorx"
-	"github.com/golang-api-template/internal/testx"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
 
-type mockRepoStruct struct {
-	mockUser  *User
-	mockError error
-
-	GetByIDCalls uint
+type mockRepository struct {
+	mock.Mock
 }
 
-func (r *mockRepoStruct) GetByID(ctx context.Context, id uint64) (*User, error) {
-	r.GetByIDCalls++
-	return r.mockUser, r.mockError
+func (m *mockRepository) GetByID(ctx context.Context, id uint64) (*User, error) {
+	args := m.Called(ctx, id)
+
+	var user *User
+	if args.Get(0) != nil {
+		user = args.Get(0).(*User)
+	}
+	return user, args.Error(1)
 }
 
-func (r *mockRepoStruct) SaveUser(ctx context.Context, user *User) error { return r.mockError }
+func (m *mockRepository) SaveUser(ctx context.Context, user *User) error {
+	args := m.Called(ctx, user)
+
+	return args.Error(0)
+}
 
 func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 	// Arrange
@@ -31,51 +38,46 @@ func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 		uint64(1), "pedro", "pedrito@gmail.com", "jd9s8afj298", ROLE_ADMIN,
 		time.Date(2020, 11, 10, 2, 41, 1, 0, time.UTC),
 		time.Date(2022, 11, 10, 2, 41, 1, 0, time.UTC)
-	mockRepo := &mockRepoStruct{
-		mockUser: &User{
-			Id:           mockId,
-			Username:     mockUsername,
-			Email:        mockEmail,
-			PasswordHash: mockPHash,
-			Role:         mockRole,
-			CreatedAt:    mockCAt,
-			UpdatedAt:    mockUAt,
-		},
+	mockUser := &User{
+		Id:           mockId,
+		Username:     mockUsername,
+		Email:        mockEmail,
+		PasswordHash: mockPHash,
+		Role:         mockRole,
+		CreatedAt:    mockCAt,
+		UpdatedAt:    mockUAt,
 	}
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).Return(mockUser, nil).Once()
 	service := NewService(mockRepo)
 
 	// Act
-	user, err := service.getPublicInfoByID(t.Context(), 1)
+	user, err := service.getPublicInfoByID(t.Context(), uint64(1))
 
 	// Assert
-	if err != nil {
-		t.Fatalf("No se esperaba un error, y se obtuvo %v", err.Error())
-	}
-	testx.AssertNotNil(t, "user", user)
+	require.NoError(t, err)
+	assert.NotNil(t, user, "User es NIL y no debía serlo")
 
-	testx.AssertEquals(t, "id", mockId, user.Id)
-	testx.AssertEquals(t, "username", mockUsername, user.Username)
-	testx.AssertEquals(t, "email", mockEmail, user.Email)
-	testx.AssertEquals(t, "passwordHash", mockPHash, user.PasswordHash)
-	testx.AssertEquals(t, "Role", mockRole, user.Role)
-	testx.AssertEquals(t, "createdAt", mockCAt, user.CreatedAt)
-	testx.AssertEquals(t, "updatedAt", mockUAt, user.UpdatedAt)
-	testx.AssertCalls(t, "r.GetById", 1, mockRepo.GetByIDCalls)
+	assert.Equal(t, mockId, user.Id, "El id del usuario debía ser %d pero es %d", mockId, user.Id)
+	assert.Equal(t, mockUsername, user.Username, "El username del usuario debía ser %s pero es %s", mockUsername, user.Username)
+	assert.Equal(t, mockEmail, user.Email, "El email del usuario debía ser %s pero es %s", mockEmail, user.Email)
+	assert.Equal(t, mockPHash, user.PasswordHash, "El passwordHash del usuario debía ser %s pero es %s", mockPHash, user.PasswordHash)
+	assert.Equal(t, mockRole, user.Role, "El role del usuario debía ser %s pero es %s", mockRole, user.Role)
+	assert.Equal(t, mockCAt, user.CreatedAt, "El createdAt del usuario debía ser %v pero es %v", mockCAt, user.CreatedAt)
+	assert.Equal(t, mockUAt, user.UpdatedAt, "El updatedAt del usuario debía ser %v pero es %v", mockUAt, user.UpdatedAt)
 	// Fijarse cuantas veces se ejecuta una función
 }
 
 func TestGetPublicInfoByIdThrowsNotFoundError(t *testing.T) {
 	// Arrange
-	mockRepo := &mockRepoStruct{mockError: gorm.ErrRecordNotFound}
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(3)).Return(nil, gorm.ErrRecordNotFound).Once()
 	service := NewService(mockRepo)
 
 	// Act
-	user, err := service.getPublicInfoByID(t.Context(), 3)
+	user, err := service.getPublicInfoByID(t.Context(), uint64(3))
 
 	// Assert
-	testx.AssertNil(t, "user", user)
-	if !errors.Is(err, errorx.NewResourceNotFoundError("")) {
-		t.Fatalf("Se esperaba un error %v y se encontró %v", errorx.NewResourceNotFoundError("Usuario no encontrado"), err.Error())
-	}
-	testx.AssertCalls(t, "GetById", 1, mockRepo.GetByIDCalls)
+	assert.Nil(t, user, "User debería ser NIL y no lo es")
+	require.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
 }
