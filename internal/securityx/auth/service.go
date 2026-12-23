@@ -38,7 +38,7 @@ func NewService(r UserRepository, jwtKey string, jwtDuration string) *service {
 	}
 }
 
-func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*TokenDetails, error) {
+func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*securityx.TokenDetails, error) {
 	user, err := s.repository.GetByUsername(ctx, loginEntity.Username)
 
 	if err != nil {
@@ -49,7 +49,7 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*Token
 		return nil, errorx.InternalError
 	}
 
-	if !securityx.Matches(user.Password, loginEntity.Password) {
+	if !Matches(user.Password, loginEntity.Password) {
 		return nil, errorx.UnauthorizedLoginError
 	}
 
@@ -61,7 +61,7 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*Token
 
 	unsignedToken := jwt.NewWithClaims(
 		jwt.SigningMethodHS256,
-		UserClaims{
+		securityx.UserClaims{
 			Role: user.Role,
 			RegisteredClaims: jwt.RegisteredClaims{
 				Subject:   fmt.Sprintf("%d", user.Id),
@@ -77,7 +77,7 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*Token
 		return nil, errorx.InternalError
 	}
 
-	return &TokenDetails{AccessToken: signedToken, TokenDurationNumber: jwtDurationNumber}, nil
+	return &securityx.TokenDetails{AccessToken: signedToken, TokenDurationNumber: jwtDurationNumber}, nil
 }
 
 func (s *service) registerUser(ctx context.Context, user *user.User) error {
@@ -98,7 +98,7 @@ func (s *service) registerUser(ctx context.Context, user *user.User) error {
 	}
 
 	// Hasheo de contraseña
-	hashedPassword, errHash := securityx.HashPassword(user.Password)
+	hashedPassword, errHash := HashPassword(user.Password)
 	if errHash != nil {
 		log.Printf("Error al hashear la contraseña de %s:\n%s", user.Username, errHash.Error())
 		return errorx.InternalError

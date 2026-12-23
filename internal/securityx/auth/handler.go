@@ -6,13 +6,14 @@ import (
 	"context"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-api-template/internal/securityx"
 	"github.com/golang-api-template/internal/user"
 	"github.com/golang-api-template/internal/validation"
 )
 
 type Service interface {
 	registerUser(c context.Context, user *user.User) error
-	loginUser(c context.Context, user *user.User) (*TokenDetails, error)
+	loginUser(c context.Context, user *user.User) (*securityx.TokenDetails, error)
 }
 
 type Handler struct {
@@ -24,7 +25,7 @@ func NewHandler(s Service) *Handler {
 }
 
 func (h *Handler) RegisterUser(c *gin.Context) {
-	var registerDto RegisterDto
+	var registerDto securityx.RegisterDto
 
 	if err := c.ShouldBindJSON(&registerDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
@@ -43,7 +44,7 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 }
 
 func (h *Handler) Login(c *gin.Context) {
-	var loginDto LoginDto
+	var loginDto securityx.LoginDto
 
 	if err := c.ShouldBindJSON(&loginDto); err != nil {
 		// TODO ver si los errores de validación se pueden hacer de forma mas limpia, incorporandolos en el ErrorHandler.
@@ -59,6 +60,6 @@ func (h *Handler) Login(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"access_token": tokenDetails.AccessToken,
-		"token_type":   TOKEN_TYPE,
+		"token_type":   securityx.TOKEN_TYPE,
 		"expires_in":   tokenDetails.TokenDurationNumber})
 }

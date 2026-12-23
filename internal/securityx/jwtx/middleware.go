@@ -1,4 +1,4 @@
-package auth
+package jwtx
 
 import (
 	"log"
@@ -7,7 +7,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-api-template/internal/errorx"
-	"github.com/golang-api-template/internal/user"
+	"github.com/golang-api-template/internal/role"
+	"github.com/golang-api-template/internal/securityx"
 )
 
 const ContextAuthClaimsKey = "auth_claims"
@@ -51,7 +52,7 @@ func GeneralAuthorizationHandler() gin.HandlerFunc {
 			return
 		}
 
-		if authClaims.Subject != c.Param("id") && authClaims.Role != user.ROLE_ADMIN {
+		if authClaims.Subject != c.Param("id") && authClaims.Role != role.ROLE_ADMIN {
 			c.Error(errorx.NewAppError(http.StatusForbidden, "No tienes acceso a esta ruta"))
 			c.Abort()
 			return
@@ -71,7 +72,7 @@ func AdminAuthorizationHandler() gin.HandlerFunc {
 			return
 		}
 
-		if authClaims.Role != user.ROLE_ADMIN {
+		if authClaims.Role != role.ROLE_ADMIN {
 			c.Error(errorx.NewAppError(http.StatusForbidden, "No tienes acceso a esta ruta"))
 			c.Abort()
 			return
@@ -82,14 +83,14 @@ func AdminAuthorizationHandler() gin.HandlerFunc {
 }
 
 // Función helper para no repetir código
-func getAuthClaims(c *gin.Context) (*UserClaims, bool) {
+func getAuthClaims(c *gin.Context) (*securityx.UserClaims, bool) {
 	rawAuthClaims, exists := c.Get(ContextAuthClaimsKey)
 	if !exists {
 		log.Print("No se pudieron recuperar los authClaims. Asegurate de usar AuthenticationHandler antes")
 		return nil, false
 	}
 
-	authClaims, ok := rawAuthClaims.(*UserClaims)
+	authClaims, ok := rawAuthClaims.(*securityx.UserClaims)
 	if !ok {
 		log.Print("No se pudieron castear a UserClaims los authClaims")
 		return nil, false

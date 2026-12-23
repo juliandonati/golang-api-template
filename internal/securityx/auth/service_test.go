@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/golang-api-template/internal/errorx"
-	"github.com/golang-api-template/internal/securityx"
+	"github.com/golang-api-template/internal/role"
+	"github.com/golang-api-template/internal/securityx/jwtx"
 	"github.com/golang-api-template/internal/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -62,7 +63,7 @@ func TestRegisterUserReturnsUserSuccessfully(t *testing.T) {
 		Username: mockUsername,
 		Email:    mockEmail,
 		Password: mockPassword,
-		Role:     user.ROLE_USER,
+		Role:     role.ROLE_USER,
 	}
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByEmail", mock.Anything, mockEmail).Return(false, nil).Once()
@@ -102,7 +103,7 @@ func TestRegisterUserReturnsConflictBecauseOfEmail(t *testing.T) {
 		Username: mockUsername,
 		Email:    mockEmail,
 		Password: mockPassword,
-		Role:     user.ROLE_USER,
+		Role:     role.ROLE_USER,
 	}
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByEmail", mock.Anything, mockEmail).Return(true, nil).Once()
@@ -124,7 +125,7 @@ func TestRegisterUserReturnsConflictBecauseOfUsername(t *testing.T) {
 		Username: mockUsername,
 		Email:    mockEmail,
 		Password: mockPassword,
-		Role:     user.ROLE_USER,
+		Role:     role.ROLE_USER,
 	}
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByEmail", mock.Anything, mockEmail).Return(false, nil).Once()
@@ -147,7 +148,7 @@ func TestRegisterUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
 		Username: mockUsername,
 		Email:    mockEmail,
 		Password: mockPassword,
-		Role:     user.ROLE_USER,
+		Role:     role.ROLE_USER,
 	}
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByEmail", mock.Anything, mockEmail).Return(false, nil).Once()
@@ -171,7 +172,7 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 		Username: mockUsername,
 		Password: mockPassword,
 	}
-	hashedMockPassword, errHash := securityx.HashPassword(mockPassword)
+	hashedMockPassword, errHash := HashPassword(mockPassword)
 	require.NoError(t, errHash, "No se pudo hashear la contraseña de prueba: %v", errHash)
 	mockRepo := new(mockRepository)
 	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(
@@ -179,7 +180,7 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 			Id:       uint64(mockID),
 			Username: mockUsername,
 			Password: string(hashedMockPassword),
-			Role:     user.ROLE_USER,
+			Role:     role.ROLE_USER,
 		}, nil).Once()
 	service := NewService(mockRepo, jwtKey, jwtDuration)
 	ctx := t.Context()
@@ -188,13 +189,13 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 	// Assert
 	assert.NoError(t, err)
 	require.NotNil(t, tokenDetails, "tokenDetails no debería haber devuelto nil")
-	userClaims, errJWT := ValidateJWTAndGetClaims(tokenDetails.AccessToken, []byte(jwtKey))
+	userClaims, errJWT := jwtx.ValidateJWTAndGetClaims(tokenDetails.AccessToken, []byte(jwtKey))
 	assert.NoError(t, errJWT)
 	assert.NotNil(t, userClaims, "Las UserClaims del token no deberían ser nil")
 	subjectNumber, errPUint := strconv.ParseUint(userClaims.Subject, 10, 64)
 	require.NoError(t, errPUint, "Falló ParseUint con sub = %s, error = %v", userClaims.Subject, errPUint)
 	assert.Equal(t, uint64(mockID), subjectNumber, "El subject del token debería ser un ID = %d pero es %v", mockID, userClaims.Subject)
-	assert.Equal(t, user.ROLE_USER, userClaims.Role, "El rol del token debería ser %s pero es %s", user.ROLE_USER, userClaims.Role)
+	assert.Equal(t, role.ROLE_USER, userClaims.Role, "El rol del token debería ser %s pero es %s", role.ROLE_USER, userClaims.Role)
 
 	jwtDurationNumber, errAtoi := strconv.Atoi(jwtDuration)
 	require.NoError(t, errAtoi)
@@ -230,7 +231,7 @@ func TestLoginUserReturnsUnauthorizedBecauseOfWrongPassword(t *testing.T) {
 	mockUsername := "carlitos"
 	mockUser := &user.User{Username: mockUsername, Password: "123"}
 	mockRepo := new(mockRepository)
-	hashedMockPassword, errHash := securityx.HashPassword("1234")
+	hashedMockPassword, errHash := HashPassword("1234")
 	require.NoError(t, errHash)
 	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(&user.User{Username: mockUsername, Password: string(hashedMockPassword)}, nil).Once()
 	service := NewService(mockRepo, jwtKey, jwtDuration)

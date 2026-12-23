@@ -1,4 +1,6 @@
-package auth
+package securityx
+
+import "github.com/golang-jwt/jwt/v5"
 
 // Los Struct Tag escritos son metadatos utilizados para el Model Binding y la detección de errores
 type RegisterDto struct {
@@ -9,4 +11,16 @@ type RegisterDto struct {
 type LoginDto struct {
 	Username string
 	Password string
+}
+
+const TOKEN_TYPE = "Bearer"
+
+type UserClaims struct {
+	Role string `json:"role"`
+	jwt.RegisteredClaims
+}
+
+type TokenDetails struct {
+	AccessToken         string
+	TokenDurationNumber int
 }

@@ -1,17 +1,21 @@
 package auth
 
-import "github.com/golang-api-template/internal/user"
+import (
+	"github.com/golang-api-template/internal/role"
+	"github.com/golang-api-template/internal/securityx"
+	"github.com/golang-api-template/internal/user"
+)
 
-func mapRegisterDtoToEntity(dto *RegisterDto) *user.User {
+func mapRegisterDtoToEntity(dto *securityx.RegisterDto) *user.User {
 	return &user.User{
 		Username: dto.Username,
 		Email:    dto.Email,
 		Password: dto.Password,
-		Role:     user.ROLE_USER,
+		Role:     role.ROLE_USER,
 	}
 }
 
-func mapLoginDtoToEntity(dto *LoginDto) *user.User {
+func mapLoginDtoToEntity(dto *securityx.LoginDto) *user.User {
 	return &user.User{
 		Username: dto.Username,
 		Password: dto.Password,

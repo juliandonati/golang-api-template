@@ -5,6 +5,7 @@ import (
 	"github.com/golang-api-template/internal/configx"
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/securityx/auth"
+	"github.com/golang-api-template/internal/securityx/jwtx"
 	"github.com/golang-api-template/internal/user"
 	"gorm.io/gorm"
 )
@@ -29,8 +30,8 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 		userApi := api.Group("/users")
 		{
 			protected := userApi.Group("")
-			protected.Use(auth.AuthenticationHandler(config.JWTKey))
-			protected.Use(auth.GeneralAuthorizationHandler())
+			protected.Use(jwtx.AuthenticationHandler(config.JWTKey))
+			protected.Use(jwtx.GeneralAuthorizationHandler())
 			{
 				protected.GET("/:id", userHandler.GetPublicInfoByID)
 			}

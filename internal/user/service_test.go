@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/golang-api-template/internal/errorx"
+	"github.com/golang-api-template/internal/role"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -35,7 +36,7 @@ func (m *mockRepository) SaveUser(ctx context.Context, user *User) error {
 func TestGetPublicInfoByIdReturnsExistingUserPublicInfo(t *testing.T) {
 	// Arrange
 	mockId, mockUsername, mockEmail, mockPHash, mockRole, mockCAt, mockUAt :=
-		uint64(1), "pedro", "pedrito@gmail.com", "jd9s8afj298", ROLE_ADMIN,
+		uint64(1), "pedro", "pedrito@gmail.com", "jd9s8afj298", role.ROLE_ADMIN,
 		time.Date(2020, 11, 10, 2, 41, 1, 0, time.UTC),
 		time.Date(2022, 11, 10, 2, 41, 1, 0, time.UTC)
 	mockUser := &User{

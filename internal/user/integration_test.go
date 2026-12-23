@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-api-template/internal/errorx"
+	"github.com/golang-api-template/internal/role"
 	"github.com/golang-api-template/internal/testx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -136,7 +137,10 @@ func setupTestRouter(handler *Handler) *gin.Engine {
 
 	api := r.Group("/api/v1")
 	{
-		api.GET("/users/:id", handler.GetPublicInfoByID)
+		usersApi := api.Group("/users")
+		{
+			usersApi.GET("/:id", handler.GetPublicInfoByID)
+		}
 	}
 
 	return r
@@ -151,7 +155,7 @@ func GetTestUsers() []User {
 			Username:  "admin_master",
 			Email:     "admin@miapp.com",
 			Password:  "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy", // hash dummy de bcrypt
-			Role:      ROLE_ADMIN,
+			Role:      role.ROLE_ADMIN,
 			CreatedAt: baseTime,
 			UpdatedAt: baseTime,
 		},
@@ -160,7 +164,7 @@ func GetTestUsers() []User {
 			Username:  "juan_perez",
 			Email:     "juan.perez@example.com",
 			Password:  "$2a$10$wT.7V6N3H2Z1Y4X5W6V7U8O9P0Q1R2S3T4U5V6W7X8Y9Z0A1B2C3D",
-			Role:      ROLE_USER,
+			Role:      role.ROLE_USER,
 			CreatedAt: baseTime.Add(24 * time.Hour),
 			UpdatedAt: baseTime.Add(24 * time.Hour),
 		},
@@ -169,7 +173,7 @@ func GetTestUsers() []User {
 			Username:  "maria_gomez",
 			Email:     "maria.gomez@example.com",
 			Password:  "$2a$10$aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX2yZ3aB4cD5eF6gH7iJ",
-			Role:      ROLE_USER,
+			Role:      role.ROLE_USER,
 			CreatedAt: baseTime.Add(48 * time.Hour),
 			UpdatedAt: baseTime.Add(72 * time.Hour), // Simula una actualización posterior
 		},
