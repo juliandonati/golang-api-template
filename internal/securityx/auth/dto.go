@@ -1,20 +1,5 @@
 package auth
 
-import "github.com/golang-jwt/jwt/v5"
-
-const TOKEN_TYPE = "Bearer"
-
-type TokenDetails struct {
-	AccessToken         string
-	TokenDurationNumber int
-}
-
-type UserClaims struct {
-	Id   uint64 `json:"user_id"`
-	Role string `json:"role"`
-	jwt.RegisteredClaims
-}
-
 // Los Struct Tag escritos son metadatos utilizados para el Model Binding y la detección de errores
 type RegisterDto struct {
 	Username string `json:"username" binding:"required,min=3,max=15"`

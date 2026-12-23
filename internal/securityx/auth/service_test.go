@@ -2,14 +2,19 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/golang-api-template/internal/errorx"
+	"github.com/golang-api-template/internal/securityx"
 	"github.com/golang-api-template/internal/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 type mockRepository struct {
@@ -109,7 +114,7 @@ func TestRegisterUserReturnsConflictBecauseOfEmail(t *testing.T) {
 	err := service.registerUser(ctx, userToRegister)
 
 	// Assert
-	assert.NotNil(t, err, "El método debió lanzar un error y no lo hizo")
+	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
 	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un NotFound, pero fue devuelto un %v", err.Error())
 }
 func TestRegisterUserReturnsConflictBecauseOfUsername(t *testing.T) {
@@ -131,25 +136,131 @@ func TestRegisterUserReturnsConflictBecauseOfUsername(t *testing.T) {
 	err := service.registerUser(ctx, userToRegister)
 
 	// Assert
-	assert.NotNil(t, err, "El método debió lanzar un error y no lo hizo")
+	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
 	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un NotFound, pero fue devuelto un %v", err.Error())
+}
+
+func TestRegisterUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
+	// Arrange
+	mockUsername, mockEmail, mockPassword := "carlitos", "carlos123@email.com", "Password123!"
+	userToRegister := &user.User{
+		Username: mockUsername,
+		Email:    mockEmail,
+		Password: mockPassword,
+		Role:     user.ROLE_USER,
+	}
+	mockRepo := new(mockRepository)
+	mockRepo.On("ExistsByEmail", mock.Anything, mockEmail).Return(false, nil).Once()
+	mockRepo.On("ExistsByUsername", mock.Anything, mockUsername).Return(false, nil).Once()
+	mockRepo.On("SaveUser", mock.Anything, userToRegister).Return(errors.New("db internal error")).Once()
+	service := NewService(mockRepo, jwtKey, jwtDuration)
+	ctx := t.Context()
+
+	// Act
+	err := service.registerUser(ctx, userToRegister)
+
+	// Assert
+	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
+	assert.ErrorIs(t, err, errorx.InternalError)
 }
 
 func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 	// Arrange
-
+	mockID, mockUsername, mockPassword := 1, "carlitos", "Password123!"
+	userToLogin := &user.User{
+		Username: mockUsername,
+		Password: mockPassword,
+	}
+	hashedMockPassword, errHash := securityx.HashPassword(mockPassword)
+	require.NoError(t, errHash, "No se pudo hashear la contraseña de prueba: %v", errHash)
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(
+		&user.User{
+			Id:       uint64(mockID),
+			Username: mockUsername,
+			Password: string(hashedMockPassword),
+			Role:     user.ROLE_USER,
+		}, nil).Once()
+	service := NewService(mockRepo, jwtKey, jwtDuration)
+	ctx := t.Context()
 	// Act
+	tokenDetails, err := service.loginUser(ctx, userToLogin)
 	// Assert
+	assert.NoError(t, err)
+	require.NotNil(t, tokenDetails, "tokenDetails no debería haber devuelto nil")
+	userClaims, errJWT := ValidateJWTAndGetClaims(tokenDetails.AccessToken, []byte(jwtKey))
+	assert.NoError(t, errJWT)
+	assert.NotNil(t, userClaims, "Las UserClaims del token no deberían ser nil")
+	subjectNumber, errPUint := strconv.ParseUint(userClaims.Subject, 10, 64)
+	require.NoError(t, errPUint, "Falló ParseUint con sub = %s, error = %v", userClaims.Subject, errPUint)
+	assert.Equal(t, uint64(mockID), subjectNumber, "El subject del token debería ser un ID = %d pero es %v", mockID, userClaims.Subject)
+	assert.Equal(t, user.ROLE_USER, userClaims.Role, "El rol del token debería ser %s pero es %s", user.ROLE_USER, userClaims.Role)
+
+	jwtDurationNumber, errAtoi := strconv.Atoi(jwtDuration)
+	require.NoError(t, errAtoi)
+	assert.Equal(t, jwtDurationNumber, tokenDetails.TokenDurationNumber, "La duración del token es %d pero debería ser %s", tokenDetails.TokenDurationNumber, jwtDuration)
+
+	require.NotNil(t, userClaims.ExpiresAt)
+	assert.WithinDuration(t, time.Now().Add(time.Duration(jwtDurationNumber)*time.Second).UTC(),
+		userClaims.ExpiresAt.Time, time.Duration(5*time.Second),
+		"El JWT debería expirar %d segundos luego de su fecha de expiración", jwtDurationNumber)
 }
 
 func TestLoginUserReturnsUnauthorizedBecauseOfUnexistentUser(t *testing.T) {
 	// Arrange
+	mockUsername := "pedrito12312412"
+	mockUser := &user.User{Username: mockUsername, Password: "1234"}
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(nil, gorm.ErrRecordNotFound).Once()
+	service := NewService(mockRepo, jwtKey, jwtDuration)
+	ctx := t.Context()
+
 	// Act
+	tokenDetails, err := service.loginUser(ctx, mockUser)
+
 	// Assert
+	require.Error(t, err)
+	assert.ErrorIs(t, err, errorx.UnauthorizedLoginError)
+	assert.Nil(t, tokenDetails)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestLoginUserReturnsUnauthorizedBecauseOfWrongPassword(t *testing.T) {
 	// Arrange
+	mockUsername := "carlitos"
+	mockUser := &user.User{Username: mockUsername, Password: "123"}
+	mockRepo := new(mockRepository)
+	hashedMockPassword, errHash := securityx.HashPassword("1234")
+	require.NoError(t, errHash)
+	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(&user.User{Username: mockUsername, Password: string(hashedMockPassword)}, nil).Once()
+	service := NewService(mockRepo, jwtKey, jwtDuration)
+	ctx := t.Context()
+
 	// Act
+	tokenDetails, err := service.loginUser(ctx, mockUser)
+
 	// Assert
+	require.Error(t, err)
+	assert.ErrorIs(t, err, errorx.UnauthorizedLoginError)
+	assert.Nil(t, tokenDetails)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestLoginUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
+	// Arrange
+	mockUsername := "carlitos"
+	mockUser := &user.User{Username: mockUsername, Password: "123"}
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(nil, errors.New("db internal error")).Once()
+	service := NewService(mockRepo, jwtKey, jwtDuration)
+	ctx := t.Context()
+
+	// Act
+	tokenDetails, err := service.loginUser(ctx, mockUser)
+
+	// Assert
+	require.Error(t, err)
+	assert.ErrorIs(t, err, errorx.InternalError)
+	assert.Nil(t, tokenDetails)
+	mockRepo.AssertExpectations(t)
 }

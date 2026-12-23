@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -61,9 +62,9 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*Token
 	unsignedToken := jwt.NewWithClaims(
 		jwt.SigningMethodHS256,
 		UserClaims{
-			Id:   user.Id,
 			Role: user.Role,
 			RegisteredClaims: jwt.RegisteredClaims{
+				Subject:   fmt.Sprintf("%d", user.Id),
 				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(jwtDurationNumber) * time.Second)),
 				IssuedAt:  jwt.NewNumericDate(time.Now()),
 			},

@@ -6,6 +6,8 @@
   
 - Agregar Tests unitarios de AuthService
 
+- Agregar validación de contraseña no debil en service de Auth, y añadir test correspondiente
+
 - Agregar Tests de integración de Auth
 
 - Implementar y usar middleware de securityx
