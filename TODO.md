@@ -2,19 +2,16 @@
 
 ### TODO
 
+
+- Implementar y usar middleware de CORS
+
 - Terminar CRUD de la capa de User (separada de Auth)
   
-- Agregar Tests unitarios de AuthService
+- Hacer posible rutas solo accesibles siendo admin
 
 - Agregar validación de contraseña no debil en service de Auth, y añadir test correspondiente
 
 - Agregar Tests de integración de Auth
-
-- Implementar y usar middleware de securityx
-
-- Implementar y usar middleware de CORS
-
-- Agregar rutas protegidas
 
 - Agregar Dockerización
 

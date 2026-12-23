@@ -1,8 +1,10 @@
 package auth
 
 import (
-	"fmt"
+	"log"
+	"net/http"
 
+	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -22,18 +24,16 @@ func ValidateJWTAndGetClaims(accessToken string, jwtKey []byte) (*UserClaims, er
 	userClaims := &UserClaims{}
 	token, err := jwt.ParseWithClaims(accessToken, userClaims, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("El algoritmo de signing del token debe ser HMAC, pero es %s", t.Method.Alg())
+			log.Printf("El algoritmo de signing del token debe ser HMAC, pero es %s", t.Method.Alg())
+			return nil, errorx.InternalError
 		}
 
 		return []byte(jwtKey), nil
 	})
 
-	if err != nil {
-		return nil, fmt.Errorf("El token es inválido: %w", err)
-	}
-
-	if !token.Valid {
-		return nil, fmt.Errorf("El token es inválido")
+	if err != nil || !token.Valid {
+		log.Print(err)
+		return nil, errorx.NewAppError(http.StatusBadRequest, "JWT inválido")
 	}
 
 	return userClaims, nil

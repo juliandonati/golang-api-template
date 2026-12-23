@@ -26,10 +26,21 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 		api.Use(errorx.ErrorHandler())
 
 		// User Routes
-		api.GET("/users/:id", userHandler.GetPublicInfoByID)
+		userApi := api.Group("/users")
+		{
+			protected := userApi.Group("")
+			protected.Use(auth.AuthenticationHandler(config.JWTKey))
+			protected.Use(auth.GeneralAuthorizationHandler())
+			{
+				protected.GET("/:id", userHandler.GetPublicInfoByID)
+			}
+		}
 
-		api.POST("/auth/register", authHandler.RegisterUser)
-		api.POST("/auth/login", authHandler.Login)
+		authApi := api.Group("/auth")
+		{
+			authApi.POST("/register", authHandler.RegisterUser)
+			authApi.POST("/login", authHandler.Login)
+		}
 	}
 
 	// Arrancamos el server (La dirección especificada es de donde escucha las peticiones)
