@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -18,6 +19,8 @@ type Config struct {
 	DBDSN         string
 	JWTKey        string
 	JWTDuration   string
+
+	CorsAllowedOrigins []string
 }
 
 func Load() *Config {
@@ -42,9 +45,10 @@ func Load() *Config {
 	}
 
 	return &Config{
-		ActiveProfile: activeProfile,
-		DBDSN:         dsn,
-		JWTKey:        os.Getenv("JWT_KEY"),
-		JWTDuration:   os.Getenv("JWT_DURATION"),
+		ActiveProfile:      activeProfile,
+		DBDSN:              dsn,
+		JWTKey:             os.Getenv("JWT_KEY"),
+		JWTDuration:        os.Getenv("JWT_DURATION"),
+		CorsAllowedOrigins: strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ","),
 	}
 }

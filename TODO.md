@@ -3,8 +3,6 @@
 ### TODO
 
 
-- Implementar y usar middleware de CORS
-
 - Terminar CRUD de la capa de User (separada de Auth), e implementar sus TESTS (ACORDARSE DEL MIDDLEWARE DE PROTECCIÓN)
   
 - Hacer posible rutas solo accesibles siendo admin

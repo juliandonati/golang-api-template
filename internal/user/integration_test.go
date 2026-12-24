@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/role"
+	"github.com/golang-api-template/internal/securityx/corsx"
 	"github.com/golang-api-template/internal/testx"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -133,7 +134,11 @@ func cleanDB() {
 
 func setupTestRouter(handler *Handler) *gin.Engine {
 	r := gin.Default()
+	r.Use(corsx.CORSHandler())
 	r.Use(errorx.ErrorHandler())
+	r.NoRoute(func(ctx *gin.Context) {
+		ctx.JSON(http.StatusNotFound, gin.H{"error": "ruta no encontrada"})
+	})
 
 	api := r.Group("/api/v1")
 	{
