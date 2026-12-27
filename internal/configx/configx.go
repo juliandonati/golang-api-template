@@ -21,6 +21,8 @@ type Config struct {
 	JWTDuration   string
 
 	CorsAllowedOrigins []string
+
+	AdminPassword string
 }
 
 func Load() *Config {
@@ -50,5 +52,6 @@ func Load() *Config {
 		JWTKey:             os.Getenv("JWT_KEY"),
 		JWTDuration:        os.Getenv("JWT_DURATION"),
 		CorsAllowedOrigins: strings.Split(os.Getenv("CORS_ALLOWED_ORIGINS"), ","),
+		AdminPassword:      os.Getenv("ADMIN_PASSWORD"),
 	}
 }

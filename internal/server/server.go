@@ -1,14 +1,18 @@
 package server
 
 import (
+	"context"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-api-template/internal/configx"
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/health"
+	"github.com/golang-api-template/internal/role"
 	"github.com/golang-api-template/internal/securityx/auth"
 	"github.com/golang-api-template/internal/securityx/corsx"
+	"github.com/golang-api-template/internal/securityx/hasher"
 	"github.com/golang-api-template/internal/user"
 	"gorm.io/gorm"
 )
@@ -23,6 +27,8 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 
 	authService := auth.NewService(userRepository, config.JWTKey, config.JWTDuration)
 	authHandler := auth.NewHandler(authService)
+
+	loadDefaultData(userRepository, config)
 
 	// Inicialización y configuración del Router
 	router := gin.Default()
@@ -43,4 +49,34 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 
 	// Arrancamos el server (La dirección especificada es de donde escucha las peticiones)
 	router.Run("127.0.0.1:8080")
+}
+
+type UserRepo interface {
+	SaveUser(ctx context.Context, user *user.User) error
+	UpdatePassword(ctx context.Context, id uint64, newPassword string) error
+	UpdateRole(ctx context.Context, id uint64, newRole string) error
+	GetByUsername(ctx context.Context, username string) (*user.User, error)
+}
+
+func loadDefaultData(r UserRepo, config *configx.Config) {
+	ctx := context.Background()
+	hashedAdminPassword, err := hasher.HashPassword(config.AdminPassword)
+	if err != nil {
+		log.Print("No se pudo hashear la contraseña predeterminada del admin")
+		return
+	}
+
+	adminUser, _ := r.GetByUsername(ctx, "admin")
+	if adminUser != nil {
+		log.Print("El usuario 'admin' ya existe. Actualizando su contraseña y rol...")
+		r.UpdatePassword(ctx, adminUser.ID, string(hashedAdminPassword))
+		r.UpdateRole(ctx, adminUser.ID, role.ROLE_ADMIN)
+		log.Print("Usuario 'admin' actualizado correctamente.")
+		return
+	}
+
+	if err := r.SaveUser(ctx, &user.User{Username: "admin", Password: string(hashedAdminPassword), Role: "ROLE_ADMIN"}); err != nil {
+		log.Printf("ERROR: No se pudo crear el admin predeterminado. \n%v", err)
+	}
+	log.Print("Usuario admin creado correctamente.")
 }
