@@ -9,11 +9,11 @@ type User struct {
 	ID       uint64 // No hace falta ponerle field tag para indicar que es indice. Que se llame ID ya lo hace una PK autoincremental
 	Username string `gorm:"unique"`
 	Email    string `gorm:"unique"`
-	Password string
+	Password string `gorm:"not null"`
 
-	Role string
+	Role string `gorm:"not null"`
 
 	// Estos dos campos los detecta y llena automaticamente GORM
-	CreatedAt time.Time `gorm:"<-create"`
+	CreatedAt time.Time `gorm:"<-create,not null"`
 	UpdatedAt time.Time
 }
