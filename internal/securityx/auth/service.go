@@ -14,6 +14,7 @@ import (
 
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/securityx"
+	"github.com/golang-api-template/internal/securityx/hasher"
 	"github.com/golang-api-template/internal/user"
 )
 
@@ -49,7 +50,7 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*secur
 		return nil, errorx.InternalError
 	}
 
-	if !Matches(user.Password, loginEntity.Password) {
+	if !hasher.Matches(user.Password, loginEntity.Password) {
 		return nil, errorx.UnauthorizedLoginError
 	}
 
@@ -64,7 +65,7 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*secur
 		securityx.UserClaims{
 			Role: user.Role,
 			RegisteredClaims: jwt.RegisteredClaims{
-				Subject:   fmt.Sprintf("%d", user.Id),
+				Subject:   fmt.Sprintf("%d", user.ID),
 				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(jwtDurationNumber) * time.Second)),
 				IssuedAt:  jwt.NewNumericDate(time.Now()),
 			},
@@ -98,7 +99,7 @@ func (s *service) registerUser(ctx context.Context, user *user.User) error {
 	}
 
 	// Hasheo de contraseña
-	hashedPassword, errHash := HashPassword(user.Password)
+	hashedPassword, errHash := hasher.HashPassword(user.Password)
 	if errHash != nil {
 		log.Printf("Error al hashear la contraseña de %s:\n%s", user.Username, errHash.Error())
 		return errorx.InternalError

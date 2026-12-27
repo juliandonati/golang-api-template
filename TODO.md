@@ -1,14 +1,11 @@
 ## [GoLang API Template](./README.md) >> TODO
 
 ### TODO
-
-
-- Terminar CRUD de la capa de User (separada de Auth), e implementar sus TESTS (ACORDARSE DEL MIDDLEWARE DE PROTECCIÓN)
   
-- Hacer posible rutas solo accesibles siendo admin
+- Agregar validación de contraseña no debil en registerUser del service de Auth, y añadir test correspondiente. (No en el de User porque ese debe permitir poner los valores que se quieran poner)
 
-- Agregar validación de contraseña no debil en service de Auth, y añadir test correspondiente
-
+- Agregar documentación
+  
 - Agregar Tests de integración de Auth
 
 - Agregar Dockerización
@@ -19,4 +16,4 @@
 
 - Actualizar estructura de directorios en el README.md
 
-- Agregar ejemplos de todas las relaciones (Many to Many, One to Many, One to One)
+- Agregar campo 'Status' a la entidad User, y manera de cambiarlo (bans temporales o permanentes)

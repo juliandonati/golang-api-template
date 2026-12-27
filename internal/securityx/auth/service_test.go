@@ -10,6 +10,7 @@ import (
 
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/role"
+	"github.com/golang-api-template/internal/securityx/hasher"
 	"github.com/golang-api-template/internal/securityx/jwtx"
 	"github.com/golang-api-template/internal/user"
 	"github.com/stretchr/testify/assert"
@@ -76,7 +77,7 @@ func TestRegisterUserReturnsUserSuccessfully(t *testing.T) {
 				userToSave = args.Get(1).(*user.User)
 			}
 
-			userToSave.Id = 7
+			userToSave.ID = 7
 			userToSave.CreatedAt = createdAt
 			userToSave.UpdatedAt = updatedAt
 		}).Return(nil).Once()
@@ -89,7 +90,7 @@ func TestRegisterUserReturnsUserSuccessfully(t *testing.T) {
 	// Assert
 	assert.NoError(t, err)
 	assert.NotNil(t, userToRegister)
-	assert.NotNil(t, userToRegister.Id)
+	assert.NotNil(t, userToRegister.ID)
 	assert.Equal(t, mockUsername, userToRegister.Username, "El nombre de usuario devuelto %s no es el esperado %s", userToRegister.Username, mockUsername)
 	assert.Equal(t, mockEmail, userToRegister.Email, "El email devuelto %s no es el esperado %s", userToRegister.Email, mockEmail)
 	assert.NotEqual(t, mockPassword, userToRegister.Password, "La contraseña %s no difiere de la entregada %s (tiene que ser encriptada)", userToRegister.Password, mockPassword)
@@ -172,12 +173,12 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 		Username: mockUsername,
 		Password: mockPassword,
 	}
-	hashedMockPassword, errHash := HashPassword(mockPassword)
+	hashedMockPassword, errHash := hasher.HashPassword(mockPassword)
 	require.NoError(t, errHash, "No se pudo hashear la contraseña de prueba: %v", errHash)
 	mockRepo := new(mockRepository)
 	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(
 		&user.User{
-			Id:       uint64(mockID),
+			ID:       uint64(mockID),
 			Username: mockUsername,
 			Password: string(hashedMockPassword),
 			Role:     role.ROLE_USER,
@@ -231,7 +232,7 @@ func TestLoginUserReturnsUnauthorizedBecauseOfWrongPassword(t *testing.T) {
 	mockUsername := "carlitos"
 	mockUser := &user.User{Username: mockUsername, Password: "123"}
 	mockRepo := new(mockRepository)
-	hashedMockPassword, errHash := HashPassword("1234")
+	hashedMockPassword, errHash := hasher.HashPassword("1234")
 	require.NoError(t, errHash)
 	mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(&user.User{Username: mockUsername, Password: string(hashedMockPassword)}, nil).Once()
 	service := NewService(mockRepo, jwtKey, jwtDuration)

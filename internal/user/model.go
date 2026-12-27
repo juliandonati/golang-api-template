@@ -6,14 +6,14 @@ import (
 
 // Las variables por valor son obligatorias. Las variables por referencia pueden ser nil.
 type User struct {
-	Id       uint64
-	Username string
-	Email    string
+	ID       uint64 // No hace falta ponerle field tag para indicar que es indice. Que se llame ID ya lo hace una PK autoincremental
+	Username string `gorm:"unique"`
+	Email    string `gorm:"unique"`
 	Password string
 
 	Role string
 
 	// Estos dos campos los detecta y llena automaticamente GORM
-	CreatedAt time.Time
+	CreatedAt time.Time `gorm:"<-create"`
 	UpdatedAt time.Time
 }

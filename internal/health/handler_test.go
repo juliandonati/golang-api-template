@@ -83,7 +83,7 @@ func TestCORSHandlerDoesNotAllowUnallowedOrigin(t *testing.T) {
 	expectedBodyText := `{"Response":"Pong"}`
 	accessControlAllowOrigin := res.Header.Get("Access-Control-Allow-Origin")
 	// Assert
-	assert.NotEqual(t, accessControlAllowOrigin, origin, "La respuesta fue admitida por el CORS cuando no debía serlo. Access-Control-Allow-Origin: %s", accessControlAllowOrigin)
+	assert.Empty(t, accessControlAllowOrigin, "La respuesta fue admitida por el CORS cuando no debía serlo. Access-Control-Allow-Origin: %s", accessControlAllowOrigin)
 	assert.Equal(t, http.StatusOK, res.StatusCode, "La respuesta debería de tener el código de estado %d pero devuelve %d", http.StatusOK, res.StatusCode)
 	assert.JSONEq(t, expectedBodyText, resBodyText, "La respuesta debería devolver %s pero devolvió %s", expectedBodyText, resBodyText)
 }
@@ -128,7 +128,7 @@ func TestCORSHandlerDisallowsOptionsPreflight(t *testing.T) {
 	expectedBodyText := ``
 	accessControlAllowOrigin := res.Header.Get("Access-Control-Allow-Origin")
 	// Assert
-	assert.NotEqual(t, accessControlAllowOrigin, origin, "La respuesta fue admitida por el CORS cuando no debía serlo. Access-Control-Allow-Origin: %s", accessControlAllowOrigin)
+	assert.Empty(t, accessControlAllowOrigin, "La respuesta fue admitida por el CORS cuando no debía serlo. Access-Control-Allow-Origin: %s", accessControlAllowOrigin)
 	assert.Equal(t, http.StatusNoContent, res.StatusCode, "La respuesta debería de tener el código de estado %d pero devuelve %d", http.StatusNoContent, res.StatusCode)
 	assert.Equal(t, expectedBodyText, resBodyText, "La respuesta no debería devolver nada pero devolvió %s", resBodyText)
 }

@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"fmt"
 
 	"gorm.io/gorm"
 )
@@ -16,6 +17,39 @@ func NewRepository(newDB *gorm.DB) *repository {
 
 func (r *repository) SaveUser(ctx context.Context, user *User) error {
 	return gorm.G[User](r.db).Create(ctx, user)
+}
+
+func (r *repository) UpdatePassword(ctx context.Context, id uint64, newPassword string) error {
+	return r.update(ctx, id, "password", newPassword)
+}
+
+func (r *repository) UpdateUsername(ctx context.Context, id uint64, newUsername string) error {
+	return r.update(ctx, id, "username", newUsername)
+}
+
+func (r *repository) UpdateEmail(ctx context.Context, id uint64, newEmail string) error {
+	return r.update(ctx, id, "email", newEmail)
+}
+
+func (r *repository) UpdateRole(ctx context.Context, id uint64, newRole string) error {
+	return r.update(ctx, id, "role", newRole)
+}
+
+func (r *repository) update(ctx context.Context, id uint64, fieldName string, fieldValue any) error {
+	queryStr := fmt.Sprintf(`UPDATE users SET %s = '%v' WHERE id = %d`, fieldName, fieldValue, id)
+	result := r.db.WithContext(ctx).Exec(queryStr)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+func (r *repository) DeleteByID(ctx context.Context, id uint64) error {
+	_, err := gorm.G[User](r.db).Where("id = ?", id).Delete(ctx)
+	return err
 }
 
 func (r *repository) GetByID(ctx context.Context, id uint64) (*User, error) {
@@ -40,14 +74,14 @@ func (r *repository) GetByUsername(ctx context.Context, username string) (*User,
 
 func (r *repository) ExistsByUsername(ctx context.Context, username string) (bool, error) {
 	var exists bool
-	err := r.db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", username).Scan(&exists).Error
+	err := r.db.WithContext(ctx).Raw("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", username).Scan(&exists).Error
 
 	return exists, err
 }
 
 func (r *repository) ExistsByEmail(ctx context.Context, email string) (bool, error) {
 	var exists bool
-	err := r.db.Raw("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error
+	err := r.db.WithContext(ctx).Raw("SELECT EXISTS(SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists).Error
 
 	return exists, err
 }
