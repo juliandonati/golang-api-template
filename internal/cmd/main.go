@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang-api-template/internal/configx"
 	"github.com/golang-api-template/internal/server"
+	"github.com/golang-api-template/internal/validation"
 
 	// Package de User
 
@@ -31,6 +32,9 @@ func main() {
 			log.Fatalf("No se pudo migrar la BD correctamente: %v", errAM.Error())
 		}
 	}
+
+	// Registramos los tags de validación personalizados para los DTOs
+	validation.RegisterCustomValidationTags()
 
 	// Configuramos los endpoints y arrancamos el router
 	server.StartRouter(db, config)

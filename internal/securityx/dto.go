@@ -6,7 +6,7 @@ import "github.com/golang-jwt/jwt/v5"
 type RegisterDto struct {
 	Username string `json:"username" binding:"required,min=3,max=15"`
 	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=8"`
+	Password string `json:"password" binding:"required,safe_password"`
 }
 type LoginDto struct {
 	Username string

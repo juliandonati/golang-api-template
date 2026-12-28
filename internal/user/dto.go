@@ -5,7 +5,7 @@ import "time"
 type CreateUserDto struct {
 	Username string `json:"username" binding:"required,min=3,max=15"`
 	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=8,max=30"`
+	Password string `json:"password" binding:"required,safe_password"`
 	Role     string `json:"role" binding:"required"`
 }
 
@@ -18,7 +18,7 @@ type CreatedUserDto struct {
 }
 
 type UpdatePasswordDto struct {
-	Password string `json:"password" binding:"required,min=8,max=30"`
+	Password string `json:"password" binding:"required,safe_password"`
 }
 type UpdateEmailDto struct {
 	Email string `json:"email" binding:"required,email"`
