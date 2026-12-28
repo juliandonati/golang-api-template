@@ -11,20 +11,8 @@ classDiagram
         + username : string
         + email : string
         + passwordHash : string
-        + role : Role
+        + role : string
         + createdAt : Date
         + updatedAt : Date
     }
-```
-
-## Role
-```mermaid
-classDiagram
-    class Role{
-        + id long
-        + name string
-        + desc string
-        + createdAt : Date
-        + updatedAt : Date
-}
 ```
