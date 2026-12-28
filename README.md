@@ -17,6 +17,7 @@ Esta API RESTful abarca el dominio de un Usuario, que posee:
 * **Framework Web:** GIN
 * **ORM:** GORM
 * **DRIVER de BD:** SQLITE (en memoria)
+* **Documentación:** Swagger UI + Swaggo
 
 ---
 Librerías externas para los tests:
@@ -53,12 +54,18 @@ ACTIVE_PROFILE=dev
 
 Luego, tenés que crear dos archivos más: ".env.dev" y ".env.prod".
 
-Estos contienen:
-* JWT_KEY | Clave criptográfica con la que el servidor firma los JWT al crearlos, y verifica su autenticidad al recibirlos. Procura crear uno muy seguro. Existen generadores en línea (procura utilizar una clave de 256 bits). 
-* JWT_DURATION | Los segundos que dura un JWT hasta expirarse. 
-* DB_USERNAME | El nombre del usuario de tu base de datos
-* DB_PASSWORD | La contraseña de tu base de datos
-* DB_NAME | El nombre de tu base de datos
+Ambos perfiles utilizan estas variables:
+* JWT_KEY | Clave criptográfica con la que el servidor firma los JWT y verifica su autenticidad. Usá una clave segura de al menos 256 bits.
+* JWT_DURATION | Cantidad de segundos hasta que expire un JWT.
+* CORS_ALLOWED_ORIGINS | Orígenes permitidos para solicitudes CORS, separados por comas.
+* ADMIN_PASSWORD | Contraseña del admin predeterminado de la API (username = 'admin'). Usá una contraseña segura y única.
+
+Para desarrollo, la conexión a PostgreSQL se configura con:
+* DB_USERNAME | Nombre del usuario de la base de datos.
+* DB_PASSWORD | Contraseña del usuario de la base de datos.
+* DB_NAME | Nombre de la base de datos.
+
+En producción, configurá la conexión mediante `DSN`, la cadena de conexión completa de PostgreSQL.
 
 **.env.dev**
 ```
@@ -67,15 +74,17 @@ JWT_DURATION=600
 DB_USERNAME=dev_user
 DB_PASSWORD=1234
 DB_NAME=api_template
+CORS_ALLOWED_ORIGINS=http://localhost:3000
+ADMIN_PASSWORD=cambiar_por_una_contraseña_segura
 ```
 
 **.env.prod** (valores de ejemplo, procura usar diferentes)
 ```
 JWT_KEY=2ac1d4181d5cf966e1e93291825f06d26e428930070ea2db4e9b488b6edbf0dc
 JWT_DURATION=600
-DB_USERNAME=prod_user
-DB_PASSWORD=contraseñamuysegura
-DB_NAME=nombre_de_mi_bd_de_prod
+DSN=postgres://usuario:password@host:5432/nombre_bd?sslmode=require
+CORS_ALLOWED_ORIGINS=https://tu-dominio.com
+ADMIN_PASSWORD=cambiar_por_una_contraseña_segura_en_prod
 ```
 
 Si vas a usar git, **¡acordate de que su ruta de archivo se encuentre en .gitignore!** Si estos archivos salen en tu repositorio, deberás cambiar todos estos valores.
@@ -108,6 +117,8 @@ Ejecutá el siguiente comando desde la raíz del proyecto en la terminal:
 $ swag init -g internal/cmd/main.go -o ./docs
 ```
 
+Este comando genera el archivo [`docs/swagger.json`](./docs/swagger.json), una especificación estructurada de la API. Es muy útil al trabajar con herramientas de IA: define el contrato de los endpoints y permite que la IA tenga un contexto preciso para proponer cambios o generar código compatible con la API.
+
 Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, si es que no cambiaste la ruta principal de la API:
 
 [localhost:8080/swagger/index.html](localhost:8080/swagger/index.html)
@@ -134,16 +145,31 @@ Se encarga de comunicarse con la Base de Datos mediante Queries SQL
 
 ### ESTRUCTURA DE DIRECTORIOS
 
-- internal/
-  - cmd/ (acá van los 'puntos de entrada' del proyecto)
-      - api/
-          - main.go 
-  - user/
-      - handler.go (sería el controlador/gestor)
-      - service.go (acá van las reglas de negocio)
-      - repository.go (comunicación con la base de datos)
-      - model.go (clase 'user')
-      - dto.go (dtos de 'user', RegisterDto, LoginDto, etc.)
+```text
+.
+├── docs/                       # Documentación Swagger y diagramas de arquitectura
+│   └── diagrams/
+├── internal/
+│   ├── cmd/                    # Punto de entrada de la aplicación
+│   │   └── main.go
+│   ├── configx/                # Configuración y variables de entorno
+│   ├── errorx/                 # Manejo de errores + su middleware
+│   ├── health/                 # Endpoint de estado de la API
+│   ├── role/                   # Modelo de roles
+│   ├── securityx/              # Autenticación, CORS, hashing y JWT + su middleware
+│   │   ├── auth/
+│   │   ├── corsx/
+│   │   ├── hasher/
+│   │   └── jwtx/
+│   ├── server/                 # Configuración e inicio del servidor
+│   ├── testx/                  # Utilidades para pruebas
+│   ├── user/                   # Dominio de usuarios
+│   └── validation/             # Validación de DTOs
+├── go.mod                      # Módulo y dependencias de Go
+└── go.sum                      # Checksums de dependencias (hash SHA-256 que verifica que el código de las librerías
+                                                            externas descargadas en el proyecto no haya sido alterado ni corrupto)
+```
+
 ---
 ### [LISTA DE COSAS POR HACER](./TODO.md)
 

@@ -40,8 +40,7 @@ func Load() *Config {
 	var dsn string
 	switch activeProfile {
 	case "prod":
-		// Cuando settee PROD, agregar su armado de dirección, compuesta por USERNAME, PASSWORD, etc.
-		break
+		dsn = os.Getenv("DSN")
 	default:
 		dsn = fmt.Sprintf("postgres://%s:%s@localhost:5432/%s?sslmode=disable", dbUsername, dbPassword, dbName)
 	}
