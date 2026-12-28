@@ -42,6 +42,24 @@ definitions:
       token_type:
         type: string
     type: object
+  user.CreateUserDTO:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      role:
+        type: string
+      username:
+        maxLength: 15
+        minLength: 3
+        type: string
+    required:
+    - email
+    - password
+    - role
+    - username
+    type: object
   user.CreatedUserDTO:
     properties:
       created_at:
@@ -52,6 +70,66 @@ definitions:
         type: integer
       role:
         type: string
+      username:
+        type: string
+    type: object
+  user.SuccessfulUpdateResponse:
+    properties:
+      response:
+        type: string
+    type: object
+  user.UpdateEmailDTO:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
+  user.UpdatePasswordDTO:
+    properties:
+      password:
+        type: string
+    required:
+    - password
+    type: object
+  user.UpdateRoleDTO:
+    properties:
+      role:
+        enum:
+        - ROLE_USER
+        - ROLE_ADMIN
+        type: string
+    required:
+    - role
+    type: object
+  user.UpdateUsernameDTO:
+    properties:
+      username:
+        maxLength: 15
+        minLength: 3
+        type: string
+    required:
+    - username
+    type: object
+  user.UserPrivateInfoDTO:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      role:
+        type: string
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  user.UserPublicInfoDTO:
+    properties:
+      id:
+        type: integer
       username:
         type: string
     type: object
@@ -110,4 +188,566 @@ paths:
       summary: Registra a un usuario
       tags:
       - auth
+  /users:
+    post:
+      consumes:
+      - application/json
+      description: Permite SOLO A LOS ADMINS crear un usuario con cualquier rol
+      parameters:
+      - description: DTO de creación de usuario
+        in: body
+        name: createUserDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.CreateUserDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/user.CreatedUserDTO'
+        "400":
+          description: JWT inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: Conflicto por nombre o email
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Crea un usuario
+      tags:
+      - user
+  /users/{id}:
+    delete:
+      description: Permite SOLO A LOS ADMINS eliminar un usuario por su ID
+      parameters:
+      - description: ID del usuario a eliminar
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: JWT inválido o ID inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Elimina un usuario
+      tags:
+      - user
+    get:
+      description: Devuelve la info pública de un usuario (id + nombre)
+      parameters:
+      - description: ID del usuario
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.UserPublicInfoDTO'
+        "400":
+          description: ID inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno del servidor
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      summary: Devuelve la info pública de un usuario
+      tags:
+      - user
+  /users/{id}/details:
+    get:
+      description: Devuelve la info privada de un usuario SOLO a los admins (todo
+        menos su contraseña)
+      parameters:
+      - description: ID del usuario
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.UserPrivateInfoDTO'
+        "400":
+          description: JWT inválido o ID inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Devuelve la info privada de un usuario
+      tags:
+      - user
+  /users/{id}/email:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar el correo electrónico del usuario al que le pertenece
+        la ID especifica si eres tú, o la de otro usuario si eres admin.
+      parameters:
+      - description: DTO de actualización de email
+        in: body
+        name: updateEmailDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateEmailDTO'
+      - description: ID del usuario a quien se le cambia el correo electrónico
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Correo electrónico actualizado con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido, ID inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: Conflicto por correo electrónico nuevo en uso
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar email de un usuario
+      tags:
+      - user
+  /users/{id}/password:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar la contraseña del usuario al que le pertenece la
+        ID especifica si eres tú, o la de otro usuario si eres admin.
+      parameters:
+      - description: DTO de actualización de contraseña
+        in: body
+        name: updatePasswordDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdatePasswordDTO'
+      - description: ID del usuario a quien se le cambia la contraseña
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Contraseña actualizada con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido, ID inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar contraseña de un usuario
+      tags:
+      - user
+  /users/{id}/role:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar el rol del usuario al que le pertenece la ID especifica
+        si eres admin.
+      parameters:
+      - description: DTO de actualización de rol
+        in: body
+        name: updateRoleDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateRoleDTO'
+      - description: ID del usuario a quien se le cambia el rol
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Rol del usuario actualizado con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido, ID inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar rol de un usuario
+      tags:
+      - user
+  /users/{id}/username:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar el nombre de usuario del usuario al que le pertenece
+        la ID especifica si eres tú, o la de otro usuario si eres admin.
+      parameters:
+      - description: DTO de actualización de username
+        in: body
+        name: updateUsernameDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateUsernameDTO'
+      - description: ID del usuario a quien se le cambia el nombre de usuario
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Nombre de usuario actualizado con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido, ID inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: Conflicto por nombre nuevo en uso
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar username de un usuario
+      tags:
+      - user
+  /users/me:
+    get:
+      description: Devuelve la info pública del usuario al que le pertenece el JWT
+        en el Header de Authorization
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.UserPublicInfoDTO'
+        "400":
+          description: JWT inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno del servidor
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Devuelve tu info pública
+      tags:
+      - user
+  /users/me/details:
+    get:
+      description: Devuelve la info privada del usuario al que le pertenece el JWT
+        en el Header de Authorization
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/user.UserPrivateInfoDTO'
+        "400":
+          description: JWT inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno del servidor
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Devuelve tu info privada
+      tags:
+      - user
+  /users/me/email:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar el correo electrónico de usuario del usuario logueado
+        actualmente
+      parameters:
+      - description: DTO de actualización de email
+        in: body
+        name: updateEmailDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateEmailDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Correo electrónico actualizado con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: Conflicto por correo electrónico nuevo en uso
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar tu email
+      tags:
+      - user
+  /users/me/password:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar la contraseña del usuario logueado actualmente
+      parameters:
+      - description: DTO de actualización de contraseña
+        in: body
+        name: updatePasswordDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdatePasswordDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Contraseña actualizada con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar tu contraseña
+      tags:
+      - user
+  /users/me/username:
+    patch:
+      consumes:
+      - application/json
+      description: Permite cambiar el nombre de usuario del usuario logueado actualmente
+      parameters:
+      - description: DTO de actualización de nombre de usuario
+        in: body
+        name: updateUsernameDTO
+        required: true
+        schema:
+          $ref: '#/definitions/user.UpdateUsernameDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Nombre de usuario actualizado con éxito
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido o cuerpo de petición inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: Conflicto por nombre de usuario nuevo en uso
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Cambiar tu username
+      tags:
+      - user
+securityDefinitions:
+  BearerAuth:
+    description: 'Ingresá el token con el formato: Bearer {tu_token}'
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

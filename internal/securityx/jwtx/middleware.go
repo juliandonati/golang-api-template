@@ -14,6 +14,7 @@ import (
 const ContextAuthClaimsKey = "auth_claims"
 
 func AuthenticationHandler(jwtKey string) gin.HandlerFunc {
+	jwtKeyInBytes := []byte(jwtKey)
 	return func(c *gin.Context) {
 		authHeader := c.Request.Header.Get("Authorization")
 		if authHeader == "" {
@@ -22,14 +23,14 @@ func AuthenticationHandler(jwtKey string) gin.HandlerFunc {
 			return
 		}
 
-		jwt, foundPrefix := strings.CutPrefix(authHeader, "Bearer ")
-		if !foundPrefix {
+		scheme, token, found := strings.Cut(authHeader, " ")
+		if !found || !strings.EqualFold(scheme, "Bearer") {
 			c.Error(errorx.NewAppError(http.StatusBadRequest, "Debes usar un JWT de tipo Bearer para acceder a esta ruta"))
 			c.Abort()
 			return
 		}
 
-		userClaims, err := ValidateJWTAndGetClaims(jwt, []byte(jwtKey))
+		userClaims, err := ValidateJWTAndGetClaims(token, jwtKeyInBytes)
 		if err != nil {
 			c.Error(err)
 			c.Abort()

@@ -17,7 +17,7 @@ func ValidateJWTAndGetClaims(accessToken string, jwtKey []byte) (*securityx.User
 			return nil, errorx.InternalError
 		}
 
-		return []byte(jwtKey), nil
+		return jwtKey, nil
 	})
 
 	if err != nil || !token.Valid {

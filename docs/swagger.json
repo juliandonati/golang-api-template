@@ -82,6 +82,860 @@
                     }
                 }
             }
+        },
+        "/users": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite SOLO A LOS ADMINS crear un usuario con cualquier rol",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Crea un usuario",
+                "parameters": [
+                    {
+                        "description": "DTO de creación de usuario",
+                        "name": "createUserDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.CreateUserDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/user.CreatedUserDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicto por nombre o email",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Devuelve la info pública del usuario al que le pertenece el JWT en el Header de Authorization",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Devuelve tu info pública",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.UserPublicInfoDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno del servidor",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/details": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Devuelve la info privada del usuario al que le pertenece el JWT en el Header de Authorization",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Devuelve tu info privada",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.UserPrivateInfoDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno del servidor",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/email": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar el correo electrónico de usuario del usuario logueado actualmente",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar tu email",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de email",
+                        "name": "updateEmailDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdateEmailDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Correo electrónico actualizado con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicto por correo electrónico nuevo en uso",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/password": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar la contraseña del usuario logueado actualmente",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar tu contraseña",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de contraseña",
+                        "name": "updatePasswordDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdatePasswordDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Contraseña actualizada con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/username": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar el nombre de usuario del usuario logueado actualmente",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar tu username",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de nombre de usuario",
+                        "name": "updateUsernameDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdateUsernameDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nombre de usuario actualizado con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicto por nombre de usuario nuevo en uso",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}": {
+            "get": {
+                "description": "Devuelve la info pública de un usuario (id + nombre)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Devuelve la info pública de un usuario",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.UserPublicInfoDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "ID inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno del servidor",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite SOLO A LOS ADMINS eliminar un usuario por su ID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Elimina un usuario",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a eliminar",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "JWT inválido o ID inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}/details": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Devuelve la info privada de un usuario SOLO a los admins (todo menos su contraseña)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Devuelve la info privada de un usuario",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/user.UserPrivateInfoDTO"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o ID inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}/email": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar el correo electrónico del usuario al que le pertenece la ID especifica si eres tú, o la de otro usuario si eres admin.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar email de un usuario",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de email",
+                        "name": "updateEmailDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdateEmailDTO"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a quien se le cambia el correo electrónico",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Correo electrónico actualizado con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido, ID inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicto por correo electrónico nuevo en uso",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}/password": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar la contraseña del usuario al que le pertenece la ID especifica si eres tú, o la de otro usuario si eres admin.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar contraseña de un usuario",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de contraseña",
+                        "name": "updatePasswordDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdatePasswordDTO"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a quien se le cambia la contraseña",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Contraseña actualizada con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido, ID inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}/role": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar el rol del usuario al que le pertenece la ID especifica si eres admin.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar rol de un usuario",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de rol",
+                        "name": "updateRoleDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdateRoleDTO"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a quien se le cambia el rol",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rol del usuario actualizado con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido, ID inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}/username": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite cambiar el nombre de usuario del usuario al que le pertenece la ID especifica si eres tú, o la de otro usuario si eres admin.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Cambiar username de un usuario",
+                "parameters": [
+                    {
+                        "description": "DTO de actualización de username",
+                        "name": "updateUsernameDTO",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/user.UpdateUsernameDTO"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a quien se le cambia el nombre de usuario",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nombre de usuario actualizado con éxito",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido, ID inválido o cuerpo de petición inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicto por nombre nuevo en uso",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -148,6 +1002,31 @@
                 }
             }
         },
+        "user.CreateUserDTO": {
+            "type": "object",
+            "required": [
+                "email",
+                "password",
+                "role",
+                "username"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string",
+                    "maxLength": 15,
+                    "minLength": 3
+                }
+            }
+        },
         "user.CreatedUserDTO": {
             "type": "object",
             "properties": {
@@ -167,6 +1046,106 @@
                     "type": "string"
                 }
             }
+        },
+        "user.SuccessfulUpdateResponse": {
+            "type": "object",
+            "properties": {
+                "response": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.UpdateEmailDTO": {
+            "type": "object",
+            "required": [
+                "email"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.UpdatePasswordDTO": {
+            "type": "object",
+            "required": [
+                "password"
+            ],
+            "properties": {
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.UpdateRoleDTO": {
+            "type": "object",
+            "required": [
+                "role"
+            ],
+            "properties": {
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "ROLE_USER",
+                        "ROLE_ADMIN"
+                    ]
+                }
+            }
+        },
+        "user.UpdateUsernameDTO": {
+            "type": "object",
+            "required": [
+                "username"
+            ],
+            "properties": {
+                "username": {
+                    "type": "string",
+                    "maxLength": 15,
+                    "minLength": 3
+                }
+            }
+        },
+        "user.UserPrivateInfoDTO": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "user.UserPublicInfoDTO": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Ingresá el token con el formato: Bearer {tu_token}",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
         }
     }
 }

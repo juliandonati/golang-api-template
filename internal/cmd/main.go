@@ -24,6 +24,11 @@ import (
 // @description     Esta es una API de ejemplo documentada con Swagger.
 // @host            localhost:8080
 // @BasePath        /api/v1
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Ingresá el token con el formato: Bearer {tu_token}
 func main() {
 	// Carga de variables de entorno
 	config := configx.Load()
