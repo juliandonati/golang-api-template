@@ -3,7 +3,12 @@ Plantilla base para desarrollar **APIs RESTful** en **Go**, pensada para iniciar
 
 Incluye la gestión de usuarios y autenticación, autorización con roles, configuración por perfiles de entorno, CORS, validación de datos y manejo centralizado de errores. La API cuenta además con endpoints de health check, documentación Swagger y pruebas unitarias y de integración.
 
-
+## ¿Por qué usar esta template?
+* **Arranque más rápido:** evita configurar desde cero una base estructurada para usuarios, autenticación, rutas y persistencia.
+* **Con base clara y mantenible:** separa handlers, servicios, repositorios, DTOs y validaciones para facilitar la evolución del proyecto.
+* **Seguridad integrada:** incluye autenticación con JWT, autorización por roles, hashes de contraseñas con bcrypt y configuración de CORS.
+* **Preparada para desarrollo y producción:** permite trabajar con perfiles de entorno y una conexión a PostgreSQL configurable.
+* **Documentación y pruebas incluidas:** Swagger facilita explorar la API y las pruebas unitarias y de integración ayudan a validar cambios desde el inicio.
 
 ## STACK
 * **Lenguaje:** Go
@@ -27,9 +32,9 @@ Utilizaremos PostgreSQL para nuestro entorno de desarrollo.
 
 Una vez instalado, podés crear el usuario y la base de datos de desarrollo utilizando SQL Shell (psql) con los siguientes comandos:
 
-```
-$ CREATE USER nombre_usuario WITH PASSWORD 'contraseña';
-$ CREATE DATABASE nombre_bd OWNER nombre_usuario;
+```sql
+CREATE USER nombre_usuario WITH PASSWORD 'contraseña';
+CREATE DATABASE nombre_bd OWNER nombre_usuario;
 ```
 
 ### 2. Instalar Docker Desktop
@@ -40,58 +45,40 @@ Los tests utilizan Testcontainers para iniciar una base de datos PostgreSQL dent
 
 *Los archivos .env declaran variables de entorno que generalmente son datos sensibles, o que modifican el comportamiento del programa sin meter mano en el código*
 
-Primero, tenés que crear un archivo ".env" en la raíz del proyecto (o definir variables de entorno en la IDE o el sistema) que defina el perfil que estás utilizando actualmente.
+La raíz del proyecto incluye las plantillas `.env.example`, `.env.dev.example` y `.env.prod.example`. Copialas con los nombres reales desde la terminal:
 
-Acá definirás el perfil activo de la siguiente manera (puede ser "dev" para el desarrollo local, o "prod" para la API en producción)
-
-**.env**
+```bash
+cp .env.example .env
+cp .env.dev.example .env.dev
+# Solo si vas a usar el perfil prod localmente:
+cp .env.prod.example .env.prod
 ```
-ACTIVE_PROFILE=dev
-```
 
-Luego, tenés que crear dos archivos más: ".env.dev" y ".env.prod", ambos en la raíz del proyecto también.
+(En powershell, el comando cp es Copy-Item)
 
-Ambos perfiles utilizan estas variables:
+El archivo `.env` define el perfil activo mediante `ACTIVE_PROFILE`, que puede ser `dev` o `prod`. Los archivos `.env.dev` y `.env.prod` contienen las variables de la configuración correspondiente.
+
+Los perfiles utilizan estas variables comunes:
 * JWT_KEY | Clave criptográfica con la que el servidor firma los JWT y verifica su autenticidad. Usá una clave segura de al menos 256 bits.
 * JWT_DURATION | Cantidad de segundos hasta que expire un JWT.
 * CORS_ALLOWED_ORIGINS | Orígenes permitidos para solicitudes CORS, separados por comas.
 * ADMIN_PASSWORD | Contraseña del admin predeterminado de la API (username = 'admin'). Usá una contraseña segura y única.
 
-Para desarrollo, la conexión a PostgreSQL se configura con:
+En `.env.dev`, completá la conexión de PostgreSQL para desarrollo:
 * DB_USERNAME | Nombre del usuario de la base de datos.
 * DB_PASSWORD | Contraseña del usuario de la base de datos.
 * DB_NAME | Nombre de la base de datos.
 
-En producción, configurá la conexión mediante `DSN`, la cadena de conexión completa de PostgreSQL.
+En `.env.prod` (necesaria solamente cuando se despliega la API en producción), completá `DSN` con la cadena de conexión completa de PostgreSQL.
 
-**.env.dev**
-```
-JWT_KEY=jwtkeydedevelopment
-JWT_DURATION=600
-DB_USERNAME=dev_user
-DB_PASSWORD=1234
-DB_NAME=api_template
-CORS_ALLOWED_ORIGINS=http://localhost:3000
-ADMIN_PASSWORD=cambiar_por_una_contraseña_segura
-```
-
-**.env.prod** (valores de ejemplo, procura usar diferentes)
-```
-JWT_KEY=2ac1d4181d5cf966e1e93291825f06d26e428930070ea2db4e9b488b6edbf0dc
-JWT_DURATION=600
-DSN=postgres://usuario:password@host:5432/nombre_bd?sslmode=require
-CORS_ALLOWED_ORIGINS=https://tu-dominio.com
-ADMIN_PASSWORD=cambiar_por_una_contraseña_segura_en_prod
-```
-
-Si vas a usar git, **¡acordate de que su ruta de archivo se encuentre en .gitignore!** Si estos archivos salen en tu repositorio, deberás cambiar todos estos valores.
+Si vas a usar Git, tené en cuenta que los archivos `.env`, `.env.dev` y `.env.prod` están incluidos en `.gitignore`. Modificá los valores de ejemplo antes de ejecutar la API y no confirmes secretos reales.
 
 ### 4. Iniciar la API
 
-Abre la terminal en la raiz del proyecto y ejecuta el siguiente comando, asi puedes iniciar la API en el perfil actual con las variables de entorno definidas anteriormente:
+Abre la terminal en la raíz del proyecto y ejecuta el siguiente comando, asi puedes iniciar la API en el perfil actual con las variables de entorno definidas anteriormente:
 
-```
-$ go run ./internal/cmd/.
+```bash
+go run ./internal/cmd/.
 ```
 
 ¡Listo! Ya podés meterle mano a la plantilla y desarrollar tu propia API.
@@ -102,36 +89,42 @@ $ go run ./internal/cmd/.
 
 Antes de correr las pruebas, asegurate de que Docker Desktop esté abierto y que el motor de Docker esté en funcionamiento. Luego ejecutá el siguiente comando en la terminal desde la raiz del proyecto:
 
-```
-$ go test .
+```bash
+go test ./...
 ```
 
 ### ¿Modificaste la documentación y querés aplicar los cambios?
 
 Ejecutá el siguiente comando desde la raíz del proyecto en la terminal:
 
-```
-$ swag init -g internal/cmd/main.go -o ./docs
+```bash
+swag init -g internal/cmd/main.go -o ./docs
 ```
 
 Este comando genera el archivo [`docs/swagger.json`](./docs/swagger.json), una especificación estructurada de la API. Es muy útil al trabajar con herramientas de IA: define el contrato de los endpoints y permite que la IA tenga un contexto preciso para proponer cambios o generar código compatible con la API.
 
 Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, si es que no cambiaste la ruta principal de la API:
 
-[localhost:8080/swagger/index.html](localhost:8080/swagger/index.html)
+[http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
 
 ## ARQUITECTURA 
 
----
+
 [VER DIAGRAMAS](./docs/diagrams/DIAGRAMS.md)
----
+
 
 ### ESTRUCTURA DE DIRECTORIOS
 
 ```text
 .
+├── .env.example
+├── .env.dev.example
+├── .env.prod.example
+├── AGENTS.md
 ├── docs/                       # Documentación Swagger y diagramas de arquitectura
-│   └── diagrams/
+│   ├── diagrams/
+│   ├── swagger.json
+│   └── swagger.yaml
 ├── internal/
 │   ├── cmd/                    # Punto de entrada de la aplicación
 │   │   └── main.go
@@ -149,8 +142,7 @@ Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, 
 │   ├── user/                   # Dominio de usuarios
 │   └── validation/             # Validación de DTOs
 ├── go.mod                      # Módulo y dependencias de Go
-└── go.sum                      # Checksums de dependencias (hash SHA-256 que verifica que el código de las librerías
-                                                            externas descargadas en el proyecto no haya sido alterado ni corrupto)
+└── go.sum                      # Checksums de dependencias 
 ```
 
 ---

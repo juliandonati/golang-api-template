@@ -1,0 +1,1 @@
+Lee y seguí todas las instrucciones de `AGENTS.md` en la raíz del repositorio antes de analizar o modificar código.
