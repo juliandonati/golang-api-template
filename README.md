@@ -1,28 +1,21 @@
 # Golang API Template
-Este repositorio contiene la plantilla de la que partiré para realizar **APIs RESTful** en **GoLang**.
+Plantilla base para desarrollar **APIs RESTful** en **Go**, pensada para iniciar proyectos con una estructura organizada y funcionalidades listas para reutilizar.
 
-Contiene lo básico y lo necesario, un ejemplo, y módulo de seguridad y autenticación.
-
-Esta API RESTful abarca el dominio de un Usuario, que posee:
-- Handler, Service y Repository
-- Mapper
-- DTOs
-- Validación de Campos
-- Middleware de Manejo de Errores
+Incluye la gestión de usuarios y autenticación, autorización con roles, configuración por perfiles de entorno, CORS, validación de datos y manejo centralizado de errores. La API cuenta además con endpoints de health check, documentación Swagger y pruebas unitarias y de integración.
 
 
 
 ## STACK
-* **Lenguaje de programación:** GOLANG
-* **Framework Web:** GIN
+* **Lenguaje:** Go
+* **Framework web:** Gin
+* **Base de datos:** PostgreSQL
 * **ORM:** GORM
-* **DRIVER de BD:** SQLITE (en memoria)
-* **Documentación:** Swagger UI + Swaggo
-
----
-Librerías externas para los tests:
-* github.com/stretchr/testify | Asserts
-* github.com/testcontainers/testcontainers-go/modules/postgres | BD de PostgreSQL dockerizada para testing
+* **Autenticación:** JWT
+* **Seguridad:** bcrypt y CORS
+* **Configuración:** perfiles de entorno con godotenv
+* **Validación:** go-playground/validator
+* **Documentación:** Swagger UI con Swaggo
+* **Testing:** testify y Testcontainers con PostgreSQL
 
 ## GET STARTED: ¿Cómo utilizo este repositorio?
 
@@ -47,7 +40,7 @@ Los tests utilizan Testcontainers para iniciar una base de datos PostgreSQL dent
 
 *Los archivos .env declaran variables de entorno que generalmente son datos sensibles, o que modifican el comportamiento del programa sin meter mano en el código*
 
-Primero, tenés que crear un archivo ".env" (o definir variables de entorno en la IDE o el sistema) que defina el perfil que estás utilizando actualmente.
+Primero, tenés que crear un archivo ".env" en la raíz del proyecto (o definir variables de entorno en la IDE o el sistema) que defina el perfil que estás utilizando actualmente.
 
 Acá definirás el perfil activo de la siguiente manera (puede ser "dev" para el desarrollo local, o "prod" para la API en producción)
 
@@ -56,7 +49,7 @@ Acá definirás el perfil activo de la siguiente manera (puede ser "dev" para el
 ACTIVE_PROFILE=dev
 ```
 
-Luego, tenés que crear dos archivos más: ".env.dev" y ".env.prod".
+Luego, tenés que crear dos archivos más: ".env.dev" y ".env.prod", ambos en la raíz del proyecto también.
 
 Ambos perfiles utilizan estas variables:
 * JWT_KEY | Clave criptográfica con la que el servidor firma los JWT y verifica su autenticidad. Usá una clave segura de al menos 256 bits.
