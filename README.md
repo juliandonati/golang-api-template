@@ -132,8 +132,6 @@ Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, 
 
 ### ESTRUCTURA DE DIRECTORIOS
 
-## Estructura del proyecto
-
 ```text
 golang-api-template/
 ├── .github/                # Instrucciones para GitHub Copilot

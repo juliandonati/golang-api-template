@@ -18,6 +18,7 @@ import (
 	"github.com/golang-api-template/internal/securityx"
 	"github.com/golang-api-template/internal/securityx/corsx"
 	"github.com/golang-api-template/internal/testx"
+	"github.com/golang-api-template/internal/validation"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -52,6 +53,9 @@ func TestMain(m *testing.M) {
 	testService := NewService(testRepository)
 	testHandler = NewHandler(testService)
 	testRouter = setupTestRouter(testHandler)
+
+	// Agregamos el tag custom para las contraseñas
+	validation.RegisterCustomValidationTags()
 
 	// Corremos los tests
 	m.Run()
@@ -355,7 +359,7 @@ func TestUpdatePasswordByIDReturnsOkHTTP(t *testing.T) {
 	cleanDBAndLoadTestUsers(t)
 	userID := 1
 	user := &GetTestUsers()[userID-1]
-	newPassword := "nuevacontraseña"
+	newPassword := "NuevaContraseña!2"
 	reqTarget := fmt.Sprintf("/api/v1/users/%d/password", userID)
 	reqBody := strings.NewReader(fmt.Sprintf(`{"password":"%s"}`, newPassword))
 	req := httptest.NewRequest("PATCH", reqTarget, reqBody)
@@ -384,7 +388,7 @@ func TestUpdatePasswordByIDReturnsNotFoundHTTP(t *testing.T) {
 	cleanDBAndLoadTestUsers(t)
 	userID := 78
 	user := &User{ID: uint64(userID)}
-	newPassword := "nuevacontraseña"
+	newPassword := "NuevaContraseña!2"
 	reqTarget := fmt.Sprintf("/api/v1/users/%d/password", userID)
 	reqBody := strings.NewReader(fmt.Sprintf(`{"password":"%s"}`, newPassword))
 	req := httptest.NewRequest("PATCH", reqTarget, reqBody)
@@ -610,7 +614,7 @@ func TestUpdateRoleByIDReturnsNotFoundHTTP(t *testing.T) {
 	// Arrange
 	cleanDBAndLoadTestUsers(t)
 	userID := 78
-	user := &User{ID: uint64(userID)}
+	user := &User{ID: uint64(userID), Role: role.ROLE_ADMIN}
 	newRole := role.ROLE_USER
 	reqTarget := fmt.Sprintf("/api/v1/users/%d/role", userID)
 	reqBody := strings.NewReader(fmt.Sprintf(`{"role":"%s"}`, newRole))
@@ -640,7 +644,7 @@ func TestUpdateMyPasswordReturnsOkHTTP(t *testing.T) {
 	cleanDBAndLoadTestUsers(t)
 	userID := 1
 	user := &GetTestUsers()[userID-1]
-	newPassword := "nuevacontraseña"
+	newPassword := "NuevaContraseña!2"
 	reqBody := strings.NewReader(fmt.Sprintf(`{"password":"%s"}`, newPassword))
 	req := httptest.NewRequest("PATCH", "/api/v1/users/me/password", reqBody)
 	setAuthenticationHeader(t, user, req)
@@ -668,7 +672,7 @@ func TestUpdateMyPasswordReturnsNotFoundHTTP(t *testing.T) {
 	cleanDBAndLoadTestUsers(t)
 	userID := 78
 	user := &User{ID: uint64(userID)}
-	newPassword := "nuevacontraseña"
+	newPassword := "NuevaContraseña!2"
 	reqTarget := fmt.Sprintf("/api/v1/users/%d/password", userID)
 	reqBody := strings.NewReader(fmt.Sprintf(`{"password":"%s"}`, newPassword))
 	req := httptest.NewRequest("PATCH", reqTarget, reqBody)
