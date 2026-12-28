@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,6 @@ import (
 
 // Var. Tests de Integración
 var (
-	testDSN        string
 	testDB         *gorm.DB
 	testHandler    *Handler
 	testRouter     *gin.Engine
@@ -44,7 +44,7 @@ func TestMain(m *testing.M) {
 	// Iniciamos la DB de testing usando PostgreSQL en Docker
 	ctx := context.Background()
 	var postgresContainer *postgres.PostgresContainer
-	testDSN, testDB, postgresContainer = testx.SetupTestDatabase(ctx)
+	_, testDB, postgresContainer = testx.SetupTestDatabase(ctx)
 	// Creamos las tablas de user
 	testDB.AutoMigrate(&User{})
 
@@ -58,12 +58,14 @@ func TestMain(m *testing.M) {
 	validation.RegisterCustomValidationTags()
 
 	// Corremos los tests
-	m.Run()
+	code := m.Run()
 
 	// Cerramos la DB
 	if postgresContainer.Terminate(ctx) != nil {
 		log.Fatal("No se pudo cerrar el contenedor de la BD")
 	}
+
+	os.Exit(code)
 }
 
 // GetPublicInfoByID
@@ -264,6 +266,29 @@ func TestGetPrivateInfoByIDReturnsNotFoundErrorHTTP(t *testing.T) {
 	assert.Equalf(t, http.StatusNotFound, responseError.StatusCode, "Se esperaba el código de estado (del body) %d pero se obtuvo %d", http.StatusNotFound, responseError.StatusCode)
 }
 
+func TestGetPrivateInfoByIDReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/users/1/details", nil)
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
+}
+
 // GetMyPrivateInfo
 
 func TestGetMyPrivateInfoReturnsPrivateInfoDTOHTTP(t *testing.T) {
@@ -310,7 +335,7 @@ func TestGetMyPrivateInfoReturnsNotFoundErrorHTTP(t *testing.T) {
 	cleanDBAndLoadTestUsers(t)
 
 	// Preparamos la petición simulada
-	reqTarget := "/api/v1/users/me"
+	reqTarget := "/api/v1/users/me/details"
 	req := httptest.NewRequest(http.MethodGet, reqTarget, nil)
 	setAuthenticationHeader(t, &User{ID: 999, Username: "notExistent_user"}, req)
 
@@ -333,6 +358,162 @@ func TestGetMyPrivateInfoReturnsNotFoundErrorHTTP(t *testing.T) {
 	assert.Equalf(t, http.StatusNotFound, responseError.StatusCode, "Se esperaba el código de estado (del body) %d pero se obtuvo %d", http.StatusNotFound, responseError.StatusCode)
 }
 
+// CreateUser
+func TestCreateUserReturnsCreatedHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	// sincroniza la secuencia automática del campo users.id con el ID más alto que ya existe en la tabla:
+	require.NoError(t, testDB.Exec("SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users))").Error)
+	username, email, password := "nuevo_usuario", "nuevo@example.com", "Password123!"
+	reqBody := strings.NewReader(fmt.Sprintf(`{"username":"%s","email":"%s","password":"%s","role":"%s"}`,
+		username, email, password, role.ROLE_USER))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users", reqBody)
+	setAuthenticationHeader(t, &GetTestUsers()[0], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var createdUser CreatedUserDTO
+	errDecode := jsonDecoder.Decode(&createdUser)
+
+	savedUser, err := gorm.G[User](testDB).Where("username = ?", username).First(t.Context())
+
+	// Assert
+	require.Equal(t, http.StatusCreated, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusCreated, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	require.NoError(t, err)
+	assert.NotZero(t, createdUser.ID)
+	assert.Equal(t, username, createdUser.Username)
+	assert.Equal(t, email, createdUser.Email)
+	assert.Equal(t, role.ROLE_USER, createdUser.Role)
+	assert.Equal(t, savedUser.ID, createdUser.ID)
+	assert.NoError(t, bcrypt.CompareHashAndPassword([]byte(savedUser.Password), []byte(password)),
+		"La contraseña guardada debe ser un hash válido de la contraseña enviada")
+}
+
+func TestCreateUserReturnsBadRequestHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{}`))
+	setAuthenticationHeader(t, &GetTestUsers()[0], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusBadRequest, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusBadRequest, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusBadRequest, responseError.StatusCode)
+	assert.NotEmpty(t, responseError.Fields)
+}
+
+func TestCreateUserReturnsUnauthorizedHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users", strings.NewReader(`{}`))
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusUnauthorized, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusUnauthorized, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusUnauthorized, responseError.StatusCode)
+}
+
+func TestCreateUserReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	reqBody := strings.NewReader(`{"username":"nuevo_usuario","email":"nuevo@example.com","password":"Password123!","role":"ROLE_USER"}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users", reqBody)
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
+}
+
+func TestCreateUserReturnsConflictByEmailHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	reqBody := strings.NewReader(`{"username":"nuevo_usuario","email":"admin@miapp.com","password":"Password123!","role":"ROLE_USER"}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users", reqBody)
+	setAuthenticationHeader(t, &GetTestUsers()[0], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusConflict, responseError.StatusCode)
+}
+
+func TestCreateUserReturnsConflictByUsernameHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	reqBody := strings.NewReader(`{"username":"admin_master","email":"nuevo@example.com","password":"Password123!","role":"ROLE_USER"}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/users", reqBody)
+	setAuthenticationHeader(t, &GetTestUsers()[0], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusConflict, responseError.StatusCode)
+}
+
 // DeleteUserByID
 func TestDeleteUserByIDReturnsNoContentHTTP(t *testing.T) {
 	// Arrange
@@ -345,6 +526,52 @@ func TestDeleteUserByIDReturnsNoContentHTTP(t *testing.T) {
 	testRouter.ServeHTTP(rec, req)
 	res := rec.Result()
 	defer res.Body.Close()
+
+	// Assert
+	require.Equal(t, http.StatusNoContent, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNoContent, res.StatusCode)
+	resBody, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	assert.Empty(t, resBody, "El cuerpo de la respuesta debería estar vacío pero contiene %s", string(resBody))
+	_, err = testRepository.GetByID(t.Context(), 1)
+	assert.Error(t, err)
+	assert.ErrorIs(t, err, gorm.ErrRecordNotFound, "El usuario debería haberse eliminado")
+}
+
+func TestDeleteUserByIDReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/1", nil)
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
+}
+
+func TestDeleteUserByIDReturnsNoContentWhenUserDoesNotExist(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/999", nil)
+	setAuthenticationHeader(t, &GetTestUsers()[0], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
 	// Assert
 	require.Equal(t, http.StatusNoContent, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNoContent, res.StatusCode)
 	resBody, err := io.ReadAll(res.Body)
@@ -405,9 +632,33 @@ func TestUpdatePasswordByIDReturnsNotFoundHTTP(t *testing.T) {
 	require.NoError(t, jsonDecoder.Decode(&resBody))
 
 	// Assert
-	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
+	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
 	require.Error(t, &resBody)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como respuesta un error de tipo %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como respuesta un error de tipo %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
+}
+
+func TestUpdatePasswordByIDReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/users/1/password",
+		strings.NewReader(`{"password":"Password123!"}`))
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
 }
 
 // UpdateUsernameByID
@@ -437,7 +688,7 @@ func TestUpdateUsernameByIDReturnsOkHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusOK, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
-	assert.Equal(t, UpdatedUsernameMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedPasswordMessage, resBody.Response)
+	assert.Equal(t, UpdatedUsernameMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedUsernameMessage, resBody.Response)
 	assert.Equal(t, newUsername, savedUser.Username, "El nombre de usuario no se ha actualizado en la BD")
 }
 func TestUpdateUsernameByIDReturnsNotFoundHTTP(t *testing.T) {
@@ -463,7 +714,7 @@ func TestUpdateUsernameByIDReturnsNotFoundHTTP(t *testing.T) {
 
 	// Assert
 	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
 }
 
 func TestUpdateUsernameByIDReturnsConflictHTTP(t *testing.T) {
@@ -491,8 +742,32 @@ func TestUpdateUsernameByIDReturnsConflictHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusConflict, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusConflict, resBody.StatusCode)
 	assert.NotEqual(t, newUsername, savedUser.Username, "El nombre de usuario se ha actualizado en la BD a pesar del conflicto")
+}
+
+func TestUpdateUsernameByIDReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/users/1/username",
+		strings.NewReader(`{"username":"nuevo_usuario"}`))
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
 }
 
 // UpdateEmailByID
@@ -522,7 +797,7 @@ func TestUpdateEmailByIDReturnsOkHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusOK, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
-	assert.Equal(t, UpdatedEmailMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedPasswordMessage, resBody.Response)
+	assert.Equal(t, UpdatedEmailMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedEmailMessage, resBody.Response)
 	assert.Equal(t, newEmail, savedUser.Email, "El correo electrónico no se ha actualizado en la BD")
 }
 func TestUpdateEmailByIDReturnsNotFoundHTTP(t *testing.T) {
@@ -548,7 +823,7 @@ func TestUpdateEmailByIDReturnsNotFoundHTTP(t *testing.T) {
 
 	// Assert
 	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
 }
 
 func TestUpdateEmailByIDReturnsConflictHTTP(t *testing.T) {
@@ -576,8 +851,32 @@ func TestUpdateEmailByIDReturnsConflictHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusConflict, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusConflict, resBody.StatusCode)
 	assert.NotEqual(t, newEmail, savedUser.Email, "El correo electrónico se ha actualizado en la BD a pesar del conflicto")
+}
+
+func TestUpdateEmailByIDReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/users/1/email",
+		strings.NewReader(`{"email":"nuevo@example.com"}`))
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
 }
 
 // UpdateRoleByID
@@ -632,9 +931,33 @@ func TestUpdateRoleByIDReturnsNotFoundHTTP(t *testing.T) {
 	require.NoError(t, jsonDecoder.Decode(&resBody))
 
 	// Assert
-	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
+	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
 	require.Error(t, &resBody)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como respuesta un error de tipo %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como respuesta un error de tipo %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
+}
+
+func TestUpdateRoleByIDReturnsForbiddenHTTP(t *testing.T) {
+	// Arrange
+	cleanDBAndLoadTestUsers(t)
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/users/1/role",
+		strings.NewReader(`{"role":"ROLE_ADMIN"}`))
+	setAuthenticationHeader(t, &GetTestUsers()[1], req)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
 }
 
 // UpdateMyPassword
@@ -673,9 +996,8 @@ func TestUpdateMyPasswordReturnsNotFoundHTTP(t *testing.T) {
 	userID := 78
 	user := &User{ID: uint64(userID)}
 	newPassword := "NuevaContraseña!2"
-	reqTarget := fmt.Sprintf("/api/v1/users/%d/password", userID)
 	reqBody := strings.NewReader(fmt.Sprintf(`{"password":"%s"}`, newPassword))
-	req := httptest.NewRequest("PATCH", reqTarget, reqBody)
+	req := httptest.NewRequest("PATCH", "/api/v1/users/me/password", reqBody)
 	setAuthenticationHeader(t, user, req)
 	rec := httptest.NewRecorder()
 	// Act
@@ -689,9 +1011,9 @@ func TestUpdateMyPasswordReturnsNotFoundHTTP(t *testing.T) {
 	require.NoError(t, jsonDecoder.Decode(&resBody))
 
 	// Assert
-	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
+	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
 	require.Error(t, &resBody)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como respuesta un error de tipo %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como respuesta un error de tipo %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
 }
 
 // UpdateMyUsername
@@ -720,7 +1042,7 @@ func TestUpdateMyUsernameReturnsOkHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusOK, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
-	assert.Equal(t, UpdatedUsernameMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedPasswordMessage, resBody.Response)
+	assert.Equal(t, UpdatedUsernameMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedUsernameMessage, resBody.Response)
 	assert.Equal(t, newUsername, savedUser.Username, "El nombre de usuario no se ha actualizado en la BD")
 }
 func TestUpdateMyUsernameReturnsNotFoundHTTP(t *testing.T) {
@@ -745,7 +1067,7 @@ func TestUpdateMyUsernameReturnsNotFoundHTTP(t *testing.T) {
 
 	// Assert
 	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
 }
 
 func TestUpdateMyUsernameReturnsConflictHTTP(t *testing.T) {
@@ -772,7 +1094,7 @@ func TestUpdateMyUsernameReturnsConflictHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusConflict, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusConflict, resBody.StatusCode)
 	assert.NotEqual(t, newUsername, savedUser.Username, "El nombre de usuario se ha actualizado en la BD a pesar del conflicto")
 }
 
@@ -802,7 +1124,7 @@ func TestUpdateMyEmailReturnsOkHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusOK, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
-	assert.Equal(t, UpdatedEmailMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedPasswordMessage, resBody.Response)
+	assert.Equal(t, UpdatedEmailMessage, resBody.Response, "Se esperaba como respuesta %s, pero se obtuvo %s", UpdatedEmailMessage, resBody.Response)
 	assert.Equal(t, newEmail, savedUser.Email, "El correo electrónico no se ha actualizado en la BD")
 }
 func TestUpdateMyEmailReturnsNotFoundHTTP(t *testing.T) {
@@ -827,7 +1149,7 @@ func TestUpdateMyEmailReturnsNotFoundHTTP(t *testing.T) {
 
 	// Assert
 	require.Equal(t, http.StatusNotFound, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusNotFound, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusNotFound, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewResourceNotFoundError(""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusNotFound, resBody.StatusCode)
 }
 
 func TestUpdateMyEmailReturnsConflictHTTP(t *testing.T) {
@@ -854,15 +1176,105 @@ func TestUpdateMyEmailReturnsConflictHTTP(t *testing.T) {
 	require.NoError(t, err)
 	// Assert
 	require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
-	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %s, pero se obtuvo %s", http.StatusConflict, resBody.StatusCode)
+	assert.ErrorIs(t, errorx.NewAppError(http.StatusConflict, ""), &resBody, "Se esperaba como error %d, pero se obtuvo %d", http.StatusConflict, resBody.StatusCode)
 	assert.NotEqual(t, newEmail, savedUser.Email, "El correo electrónico se ha actualizado en la BD a pesar del conflicto")
+}
+
+func TestPatchRoutesReturnBadRequestHTTP(t *testing.T) {
+	testUsers := GetTestUsers()
+	testCases := []struct {
+		name string
+		path string
+		body string
+		user *User
+	}{
+		{name: "UpdatePasswordByID", path: "/api/v1/users/1/password", body: `{}`, user: &testUsers[0]},
+		{name: "UpdateUsernameByID", path: "/api/v1/users/1/username", body: `{}`, user: &testUsers[0]},
+		{name: "UpdateEmailByID", path: "/api/v1/users/1/email", body: `{}`, user: &testUsers[0]},
+		{name: "UpdateRoleByID", path: "/api/v1/users/1/role", body: `{"role":"ROLE_GUEST"}`, user: &testUsers[0]},
+		{name: "UpdateMyPassword", path: "/api/v1/users/me/password", body: `{}`, user: &testUsers[1]},
+		{name: "UpdateMyUsername", path: "/api/v1/users/me/username", body: `{}`, user: &testUsers[1]},
+		{name: "UpdateMyEmail", path: "/api/v1/users/me/email", body: `{}`, user: &testUsers[1]},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			// Arrange
+			cleanDBAndLoadTestUsers(t)
+			req := httptest.NewRequest(http.MethodPatch, testCase.path, strings.NewReader(testCase.body))
+			setAuthenticationHeader(t, testCase.user, req)
+			rec := httptest.NewRecorder()
+
+			// Act
+			testRouter.ServeHTTP(rec, req)
+			res := rec.Result()
+			defer res.Body.Close()
+
+			jsonDecoder := json.NewDecoder(res.Body)
+			jsonDecoder.DisallowUnknownFields()
+			var responseError errorx.AppError
+			errDecode := jsonDecoder.Decode(&responseError)
+
+			// Assert
+			require.Equal(t, http.StatusBadRequest, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusBadRequest, res.StatusCode)
+			require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+			assert.Equal(t, http.StatusBadRequest, responseError.StatusCode)
+			assert.NotEmpty(t, responseError.Fields)
+		})
+	}
+}
+
+func TestRoutesWithInvalidIDReturnBadRequestHTTP(t *testing.T) {
+	admin := &GetTestUsers()[0]
+	testCases := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+		user   *User
+	}{
+		{name: "GetPublicInfoByID", method: http.MethodGet, path: "/api/v1/users/invalid"},
+		{name: "GetPrivateInfoByID", method: http.MethodGet, path: "/api/v1/users/invalid/details", user: admin},
+		{name: "DeleteUserByID", method: http.MethodDelete, path: "/api/v1/users/invalid", user: admin},
+		{name: "UpdatePasswordByID", method: http.MethodPatch, path: "/api/v1/users/invalid/password", body: `{"password":"Password123!"}`, user: admin},
+		{name: "UpdateUsernameByID", method: http.MethodPatch, path: "/api/v1/users/invalid/username", body: `{"username":"nuevo_usuario"}`, user: admin},
+		{name: "UpdateEmailByID", method: http.MethodPatch, path: "/api/v1/users/invalid/email", body: `{"email":"nuevo@example.com"}`, user: admin},
+		{name: "UpdateRoleByID", method: http.MethodPatch, path: "/api/v1/users/invalid/role", body: `{"role":"ROLE_USER"}`, user: admin},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			// Arrange
+			cleanDBAndLoadTestUsers(t)
+			req := httptest.NewRequest(testCase.method, testCase.path, strings.NewReader(testCase.body))
+			if testCase.user != nil {
+				setAuthenticationHeader(t, testCase.user, req)
+			}
+			rec := httptest.NewRecorder()
+
+			// Act
+			testRouter.ServeHTTP(rec, req)
+			res := rec.Result()
+			defer res.Body.Close()
+
+			jsonDecoder := json.NewDecoder(res.Body)
+			jsonDecoder.DisallowUnknownFields()
+			var responseError errorx.AppError
+			errDecode := jsonDecoder.Decode(&responseError)
+
+			// Assert
+			require.Equal(t, http.StatusBadRequest, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusBadRequest, res.StatusCode)
+			require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+			assert.Equal(t, http.StatusBadRequest, responseError.StatusCode)
+		})
+	}
 }
 
 // testHelpers
 
 func cleanDB() {
 	// Al hacer TRUNCATE, tenemos que tambien resetear las identidades de las PK, para que empiece a contar de vuelta desde 1
-	testDB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&User{})
+	testDB.Exec("TRUNCATE TABLE users RESTART IDENTITY CASCADE")
 }
 
 func cleanDBAndLoadTestUsers(t *testing.T) {
@@ -875,7 +1287,9 @@ func cleanDBAndLoadTestUsers(t *testing.T) {
 }
 
 func setupTestRouter(handler *Handler) *gin.Engine {
-	r := gin.Default()
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(gin.Recovery())
 	r.Use(corsx.CORSHandler())
 	r.Use(errorx.ErrorHandler())
 	r.NoRoute(func(ctx *gin.Context) {
