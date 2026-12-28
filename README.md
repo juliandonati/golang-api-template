@@ -39,7 +39,11 @@ $ CREATE USER nombre_usuario WITH PASSWORD 'contraseña';
 $ CREATE DATABASE nombre_bd OWNER nombre_usuario;
 ```
 
-### 2. Definir variables de entorno 
+### 2. Instalar Docker Desktop
+
+Los tests utilizan Testcontainers para iniciar una base de datos PostgreSQL dentro de un contenedor. Instalá [Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/) y abrilo antes de ejecutar las pruebas. Esperá a que Docker Desktop indique que el motor está en funcionamiento.
+
+### 3. Definir variables de entorno
 
 *Los archivos .env declaran variables de entorno que generalmente son datos sensibles, o que modifican el comportamiento del programa sin meter mano en el código*
 
@@ -89,7 +93,7 @@ ADMIN_PASSWORD=cambiar_por_una_contraseña_segura_en_prod
 
 Si vas a usar git, **¡acordate de que su ruta de archivo se encuentre en .gitignore!** Si estos archivos salen en tu repositorio, deberás cambiar todos estos valores.
 
-### 3. Iniciar la API
+### 4. Iniciar la API
 
 Abre la terminal en la raiz del proyecto y ejecuta el siguiente comando, asi puedes iniciar la API en el perfil actual con las variables de entorno definidas anteriormente:
 
@@ -103,7 +107,7 @@ $ go run ./internal/cmd/.
 
 ### ¿Querés ejecutar las pruebas?
 
-Solo tenés que correr el siguiente comando en la terminal desde la raiz del proyecto:
+Antes de correr las pruebas, asegurate de que Docker Desktop esté abierto y que el motor de Docker esté en funcionamiento. Luego ejecutá el siguiente comando en la terminal desde la raiz del proyecto:
 
 ```
 $ go test .
