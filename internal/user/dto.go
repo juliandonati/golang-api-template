@@ -2,14 +2,14 @@ package user
 
 import "time"
 
-type CreateUserDto struct {
+type CreateUserDTO struct {
 	Username string `json:"username" binding:"required,min=3,max=15"`
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,safe_password"`
 	Role     string `json:"role" binding:"required"`
 }
 
-type CreatedUserDto struct {
+type CreatedUserDTO struct {
 	ID        uint64    `json:"id"`
 	Username  string    `json:"username"`
 	Email     string    `json:"email"`
@@ -17,25 +17,25 @@ type CreatedUserDto struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-type UpdatePasswordDto struct {
+type UpdatePasswordDTO struct {
 	Password string `json:"password" binding:"required,safe_password"`
 }
-type UpdateEmailDto struct {
+type UpdateEmailDTO struct {
 	Email string `json:"email" binding:"required,email"`
 }
-type UpdateUsernameDto struct {
+type UpdateUsernameDTO struct {
 	Username string `json:"username" binding:"required,min=3,max=15"`
 }
-type UpdateRoleDto struct {
+type UpdateRoleDTO struct {
 	Role string `json:"role" binding:"required,oneof=ROLE_USER ROLE_ADMIN"`
 }
 
-type UserPublicInfoDto struct {
+type UserPublicInfoDTO struct {
 	ID       uint64 `json:"id"`
 	Username string `json:"username"`
 }
 
-type UserPrivateInfoDto struct {
+type UserPrivateInfoDTO struct {
 	ID        uint64    `json:"id"`
 	Username  string    `json:"username"`
 	Email     string    `json:"email"`

@@ -6,7 +6,7 @@ import (
 	"github.com/golang-api-template/internal/user"
 )
 
-func mapRegisterDtoToEntity(dto *securityx.RegisterDto) *user.User {
+func mapRegisterDtoToEntity(dto *securityx.RegisterDTO) *user.User {
 	return &user.User{
 		Username: dto.Username,
 		Email:    dto.Email,
@@ -15,7 +15,7 @@ func mapRegisterDtoToEntity(dto *securityx.RegisterDto) *user.User {
 	}
 }
 
-func mapLoginDtoToEntity(dto *securityx.LoginDto) *user.User {
+func mapLoginDtoToEntity(dto *securityx.LoginDTO) *user.User {
 	return &user.User{
 		Username: dto.Username,
 		Password: dto.Password,

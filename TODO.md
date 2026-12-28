@@ -1,10 +1,8 @@
 ## [GoLang API Template](./README.md) >> TODO
 
 ### TODO
-  
-- Agregar validación de contraseña no debil en registerUser del service de Auth, y añadir test correspondiente. (No en el de User porque ese debe permitir poner los valores que se quieran poner)
 
-- Agregar documentación
+- Agregar documentación de User
   
 - Agregar Tests de integración de Auth
 

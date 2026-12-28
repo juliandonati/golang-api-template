@@ -14,8 +14,16 @@ import (
 	// Package de User
 
 	"github.com/golang-api-template/internal/user"
+
+	// Importamos los docs (para Swagger UI)
+	_ "github.com/golang-api-template/docs"
 )
 
+// @title           Plantilla de API RESTful en GoLang
+// @version         1.0
+// @description     Esta es una API de ejemplo documentada con Swagger.
+// @host            localhost:8080
+// @BasePath        /api/v1
 func main() {
 	// Carga de variables de entorno
 	config := configx.Load()

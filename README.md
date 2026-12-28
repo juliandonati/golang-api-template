@@ -100,6 +100,17 @@ Solo tenés que correr el siguiente comando en la terminal desde la raiz del pro
 $ go test .
 ```
 
+### ¿Modificaste la documentación y querés aplicar los cambios?
+
+Ejecutá el siguiente comando desde la raíz del proyecto en la terminal:
+
+```
+$ swag init -g internal/cmd/main.go -o ./docs
+```
+
+Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, si es que no cambiaste la ruta principal de la API:
+
+[localhost:8080/swagger/index.html](localhost:8080/swagger/index.html)
 
 ## ARQUITECTURA 
 

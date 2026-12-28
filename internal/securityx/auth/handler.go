@@ -24,8 +24,17 @@ func NewHandler(s Service) *Handler {
 	return &Handler{service: s}
 }
 
+// RegisterUser godoc
+// @Summary      Registra a un usuario
+// @Description  Registra a un usuario con el rol de usuario normal
+// @Tags         auth
+// @Produce      json
+// @Param        registerDTO   body      securityx.RegisterDTO  true  "DTO de registro"
+// @Success      201      {object}  user.CreatedUserDTO
+// @Failure      409      {object}  errorx.AppError
+// @Router       /auth/register [post]
 func (h *Handler) RegisterUser(c *gin.Context) {
-	var registerDto securityx.RegisterDto
+	var registerDto securityx.RegisterDTO
 
 	if err := c.ShouldBindJSON(&registerDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
@@ -43,8 +52,17 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 	c.JSON(http.StatusCreated, user.MapEntityToCreatedUserDto(userToRegister))
 }
 
+// Login godoc
+// @Summary      Inicia sesión de un usuario
+// @Description  Inicia la sesión de un usuario y genera un JWT válido
+// @Tags         auth
+// @Produce      json
+// @Param        loginDTO   body      securityx.LoginDTO  true  "DTO de inicio de sesión"
+// @Success      200      {object}  securityx.TokenResponseDTO
+// @Failure      401      {object}  errorx.AppError
+// @Router       /auth/login [post]
 func (h *Handler) Login(c *gin.Context) {
-	var loginDto securityx.LoginDto
+	var loginDto securityx.LoginDTO
 
 	if err := c.ShouldBindJSON(&loginDto); err != nil {
 		// TODO ver si los errores de validación se pueden hacer de forma mas limpia, incorporandolos en el ErrorHandler.
@@ -58,8 +76,5 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"access_token": tokenDetails.AccessToken,
-		"token_type":   securityx.TOKEN_TYPE,
-		"expires_in":   tokenDetails.TokenDurationNumber})
+	c.JSON(http.StatusOK, &securityx.TokenResponseDTO{AccessToken: tokenDetails.AccessToken, TokenType: securityx.TOKEN_TYPE, ExpiresIn: tokenDetails.TokenDurationNumber})
 }

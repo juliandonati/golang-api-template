@@ -15,6 +15,9 @@ import (
 	"github.com/golang-api-template/internal/securityx/hasher"
 	"github.com/golang-api-template/internal/user"
 	"gorm.io/gorm"
+
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 func StartRouter(db *gorm.DB, config *configx.Config) {
@@ -40,6 +43,9 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 		ctx.JSON(http.StatusNotFound, gin.H{"error": "ruta no encontrada"})
 	})
 	router.Use(errorx.ErrorHandler())
+
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	api := router.Group("/api/v1")
 	{
 		health.SetHealthRoutes(api, healthHandler)

@@ -96,7 +96,7 @@ func (h *Handler) GetMyPrivateInfo(c *gin.Context) {
 }
 
 func (h *Handler) CreateUser(c *gin.Context) {
-	var createUserDto CreateUserDto
+	var createUserDto CreateUserDTO
 	if err := c.ShouldBindJSON(&createUserDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -129,7 +129,7 @@ func (h *Handler) UpdatePasswordByID(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updatePasswordDto UpdatePasswordDto
+	var updatePasswordDto UpdatePasswordDTO
 	if err := c.ShouldBindJSON(&updatePasswordDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -147,7 +147,7 @@ func (h *Handler) UpdateUsernameByID(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updateUsernameDto UpdateUsernameDto
+	var updateUsernameDto UpdateUsernameDTO
 	if err := c.ShouldBindJSON(&updateUsernameDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -165,7 +165,7 @@ func (h *Handler) UpdateEmailByID(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updateEmailDto UpdateEmailDto
+	var updateEmailDto UpdateEmailDTO
 	if err := c.ShouldBindJSON(&updateEmailDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -183,7 +183,7 @@ func (h *Handler) UpdateRoleByID(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updateRoleDto UpdateRoleDto
+	var updateRoleDto UpdateRoleDTO
 	if err := c.ShouldBindJSON(&updateRoleDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -202,7 +202,7 @@ func (h *Handler) UpdateMyPassword(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updatePasswordDto UpdatePasswordDto
+	var updatePasswordDto UpdatePasswordDTO
 	if err := c.ShouldBindJSON(&updatePasswordDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -220,7 +220,7 @@ func (h *Handler) UpdateMyUsername(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updateUsernameDto UpdateUsernameDto
+	var updateUsernameDto UpdateUsernameDTO
 	if err := c.ShouldBindJSON(&updateUsernameDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return
@@ -238,7 +238,7 @@ func (h *Handler) UpdateMyEmail(c *gin.Context) {
 	if !ok {
 		return
 	}
-	var updateEmailDto UpdateEmailDto
+	var updateEmailDto UpdateEmailDTO
 	if err := c.ShouldBindJSON(&updateEmailDto); err != nil {
 		c.Error(validation.GetValidationErrors(err))
 		return

@@ -86,7 +86,7 @@ func TestGetPublicInfoByIdReturnsOKHTTP(t *testing.T) {
 	jsonDecoder := json.NewDecoder(res.Body)
 	jsonDecoder.DisallowUnknownFields()
 
-	var userPublicInfoDto UserPublicInfoDto
+	var userPublicInfoDto UserPublicInfoDTO
 	errDecode := jsonDecoder.Decode(&userPublicInfoDto)
 
 	// Assert
@@ -150,7 +150,7 @@ func TestGetMyPublicInfoReturnsOKHTTP(t *testing.T) {
 	jsonDecoder := json.NewDecoder(res.Body)
 	jsonDecoder.DisallowUnknownFields()
 
-	var userPublicInfoDto UserPublicInfoDto
+	var userPublicInfoDto UserPublicInfoDTO
 	errDecode := jsonDecoder.Decode(&userPublicInfoDto)
 
 	// Assert
@@ -215,7 +215,7 @@ func TestGetPrivateInfoByIDReturnsPrivateInfoDTOHTTP(t *testing.T) {
 	jsonDecoder := json.NewDecoder(res.Body)
 	jsonDecoder.DisallowUnknownFields()
 
-	var userPrivateInfoDto UserPrivateInfoDto
+	var userPrivateInfoDto UserPrivateInfoDTO
 	errDecode := jsonDecoder.Decode(&userPrivateInfoDto)
 
 	// Assert
@@ -285,7 +285,7 @@ func TestGetMyPrivateInfoReturnsPrivateInfoDTOHTTP(t *testing.T) {
 	jsonDecoder := json.NewDecoder(res.Body)
 	jsonDecoder.DisallowUnknownFields()
 
-	var userPrivateInfoDto UserPrivateInfoDto
+	var userPrivateInfoDto UserPrivateInfoDTO
 	errDecode := jsonDecoder.Decode(&userPrivateInfoDto)
 
 	// Assert

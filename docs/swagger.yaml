@@ -1,0 +1,113 @@
+basePath: /api/v1
+definitions:
+  errorx.AppError:
+    properties:
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      status_code:
+        type: integer
+      text:
+        type: string
+    type: object
+  securityx.LoginDTO:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    type: object
+  securityx.RegisterDTO:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      username:
+        maxLength: 15
+        minLength: 3
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  securityx.TokenResponseDTO:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      token_type:
+        type: string
+    type: object
+  user.CreatedUserDTO:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      role:
+        type: string
+      username:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Esta es una API de ejemplo documentada con Swagger.
+  title: Plantilla de API RESTful en GoLang
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      description: Inicia la sesión de un usuario y genera un JWT válido
+      parameters:
+      - description: DTO de inicio de sesión
+        in: body
+        name: loginDTO
+        required: true
+        schema:
+          $ref: '#/definitions/securityx.LoginDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/securityx.TokenResponseDTO'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      summary: Inicia sesión de un usuario
+      tags:
+      - auth
+  /auth/register:
+    post:
+      description: Registra a un usuario con el rol de usuario normal
+      parameters:
+      - description: DTO de registro
+        in: body
+        name: registerDTO
+        required: true
+        schema:
+          $ref: '#/definitions/securityx.RegisterDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/user.CreatedUserDTO'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      summary: Registra a un usuario
+      tags:
+      - auth
+swagger: "2.0"

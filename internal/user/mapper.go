@@ -1,7 +1,7 @@
 package user
 
 // No hay un tipo para el mapper, ya que son solo funciones sueltas que no requieren de ningún atributo guardado.
-func mapCreateUserDtoToEntity(dto *CreateUserDto) *User {
+func mapCreateUserDtoToEntity(dto *CreateUserDTO) *User {
 	return &User{
 		Username: dto.Username,
 		Email:    dto.Email,
@@ -10,8 +10,8 @@ func mapCreateUserDtoToEntity(dto *CreateUserDto) *User {
 	}
 }
 
-func MapEntityToCreatedUserDto(entity *User) *CreatedUserDto {
-	return &CreatedUserDto{
+func MapEntityToCreatedUserDto(entity *User) *CreatedUserDTO {
+	return &CreatedUserDTO{
 		ID:        entity.ID,
 		Username:  entity.Username,
 		Email:     entity.Email,
@@ -20,15 +20,15 @@ func MapEntityToCreatedUserDto(entity *User) *CreatedUserDto {
 	}
 }
 
-func mapEntityToUserPublicInfoDto(entity *User) *UserPublicInfoDto {
-	return &UserPublicInfoDto{
+func mapEntityToUserPublicInfoDto(entity *User) *UserPublicInfoDTO {
+	return &UserPublicInfoDTO{
 		ID:       entity.ID,
 		Username: entity.Username,
 	}
 }
 
-func mapEntityToUserPrivateInfoDto(entity *User) *UserPrivateInfoDto {
-	return &UserPrivateInfoDto{
+func mapEntityToUserPrivateInfoDto(entity *User) *UserPrivateInfoDTO {
+	return &UserPrivateInfoDTO{
 		ID:        entity.ID,
 		Username:  entity.Username,
 		Email:     entity.Email,
@@ -38,15 +38,15 @@ func mapEntityToUserPrivateInfoDto(entity *User) *UserPrivateInfoDto {
 	}
 }
 
-func mapUpdatePasswordDtoToString(dto *UpdatePasswordDto) string {
+func mapUpdatePasswordDtoToString(dto *UpdatePasswordDTO) string {
 	return dto.Password
 }
-func mapUpdateEmailDtoToString(dto *UpdateEmailDto) string {
+func mapUpdateEmailDtoToString(dto *UpdateEmailDTO) string {
 	return dto.Email
 }
-func mapUpdateUsernameDtoToString(dto *UpdateUsernameDto) string {
+func mapUpdateUsernameDtoToString(dto *UpdateUsernameDTO) string {
 	return dto.Username
 }
-func mapUpdateRoleDtoToString(dto *UpdateRoleDto) string {
+func mapUpdateRoleDtoToString(dto *UpdateRoleDTO) string {
 	return dto.Role
 }
