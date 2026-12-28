@@ -8,12 +8,11 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/golang-api-template/internal/configx"
+	"github.com/golang-api-template/internal/migrate"
 	"github.com/golang-api-template/internal/server"
 	"github.com/golang-api-template/internal/validation"
 
 	// Package de User
-
-	"github.com/golang-api-template/internal/user"
 
 	// Importamos los docs (para Swagger UI)
 	_ "github.com/golang-api-template/docs"
@@ -39,11 +38,9 @@ func main() {
 		log.Fatal(err.Error())
 	}
 
-	// Migramos el Schema solamente en DEV
-	if config.ActiveProfile == configx.DEV_PROFILE {
-		if errAM := db.AutoMigrate(&user.User{}); err != nil {
-			log.Fatalf("No se pudo migrar la BD correctamente: %v", errAM.Error())
-		}
+	// Migramos el Schema con Goose si hay un .sql nuevo y con un nº mayor en migrations
+	if err := migrate.Run(db); err != nil {
+		log.Fatalf("Error ejecutando migraciones de DB con Goose: \n%v", err)
 	}
 
 	// Registramos los tags de validación personalizados para los DTOs

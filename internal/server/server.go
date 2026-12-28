@@ -81,7 +81,7 @@ func loadDefaultData(r UserRepo, config *configx.Config) {
 		return
 	}
 
-	if err := r.SaveUser(ctx, &user.User{Username: "admin", Password: string(hashedAdminPassword), Role: "ROLE_ADMIN"}); err != nil {
+	if err := r.SaveUser(ctx, &user.User{Username: "admin", Email: "admin@example.com", Password: string(hashedAdminPassword), Role: "ROLE_ADMIN"}); err != nil {
 		log.Printf("ERROR: No se pudo crear el admin predeterminado. \n%v", err)
 	}
 	log.Print("Usuario admin creado correctamente.")

@@ -15,7 +15,7 @@ Incluye la gestión de usuarios y autenticación, autorización con roles, confi
 * **Framework web:** Gin
 * **Base de datos:** PostgreSQL
 * **ORM:** GORM
-* **Autenticación:** JWT
+* **Autenticación:** JWT firmado con HMAC-SHA-256 (HS256)
 * **Seguridad:** bcrypt y CORS
 * **Configuración:** perfiles de entorno con godotenv
 * **Validación:** go-playground/validator
@@ -97,6 +97,23 @@ go test ./...
 
 Ejecutá el siguiente comando desde la raíz del proyecto en la terminal:
 
+### ¿Necesitás migrar la base de datos?
+
+Para modificar el esquema, agregá un nuevo archivo `.sql` en `internal/migrate/migrations/`. Usá un número de versión único y mayor que el de las migraciones existentes, seguido de una descripción; por ejemplo, `00002_add_user_status.sql`. No modifiques una migración que ya se haya aplicado: creá una nueva.
+
+Incluí las secciones `Up` y `Down` que Goose usa para aplicar y revertir la migración:
+
+```sql
+-- +goose Up
+-- Escribí aquí los cambios del esquema.
+
+-- +goose Down
+-- Escribí aquí cómo revertir esos cambios.
+```
+
+Al iniciar la API con `go run ./internal/cmd/.`, Goose ejecuta automáticamente las migraciones pendientes sobre la base de datos configurada para el perfil activo. No hace falta ejecutar un comando de migración por separado.
+
+
 ```bash
 swag init -g internal/cmd/main.go -o ./docs
 ```
@@ -115,34 +132,35 @@ Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, 
 
 ### ESTRUCTURA DE DIRECTORIOS
 
+## Estructura del proyecto
+
 ```text
-.
-├── .env.example
-├── .env.dev.example
-├── .env.prod.example
-├── AGENTS.md
-├── docs/                       # Documentación Swagger y diagramas de arquitectura
-│   ├── diagrams/
-│   ├── swagger.json
-│   └── swagger.yaml
-├── internal/
-│   ├── cmd/                    # Punto de entrada de la aplicación
-│   │   └── main.go
-│   ├── configx/                # Configuración y variables de entorno
-│   ├── errorx/                 # Manejo de errores + su middleware
-│   ├── health/                 # Endpoint de estado de la API
-│   ├── role/                   # Modelo de roles
-│   ├── securityx/              # Autenticación, CORS, hashing y JWT + su middleware
-│   │   ├── auth/
-│   │   ├── corsx/
-│   │   ├── hasher/
-│   │   └── jwtx/
-│   ├── server/                 # Configuración e inicio del servidor
-│   ├── testx/                  # Utilidades para pruebas
-│   ├── user/                   # Dominio de usuarios
-│   └── validation/             # Validación de DTOs
-├── go.mod                      # Módulo y dependencias de Go
-└── go.sum                      # Checksums de dependencias 
+golang-api-template/
+├── .github/                # Instrucciones para GitHub Copilot
+├── docs/                   # Documentación Swagger/OpenAPI generada
+│   └── diagrams/           # Diagramas en Mermaid (autenticación, DTOs, modelos y vista general)
+├── internal/               # Código fuente privado de la aplicación
+│   ├── cmd/                # Punto de entrada (main.go)
+│   ├── configx/            # Carga de configuración y variables de entorno por perfil
+│   ├── errorx/             # Manejo centralizado de errores y middleware HTTP
+│   ├── health/             # Verificación de estado del servicio (health check)
+│   ├── role/               # Definición del modelo de roles
+│   ├── securityx/          # Capa de seguridad, DTOs y utilidades de acceso
+│   │   ├── auth/           # Flujo de autenticación (rutas, handlers, servicio y mappers)
+│   │   ├── corsx/          # Middleware de configuración de CORS
+│   │   ├── hasher/         # Hashing y verificación de contraseñas
+│   │   └── jwtx/           # Generación, validación y middlewares JWT
+│   ├── server/             # Composición de dependencias, rutas y arranque del servidor
+│   ├── testx/              # Utilidades y configuración para pruebas
+│   ├── user/               # Dominio de usuarios (modelo, DTOs, repositorio, servicio, handlers y tests)
+│   └── validation/         # Validaciones personalizadas para requests
+├── .env.example            # Plantilla de variables comunes y perfil activo
+├── .env.dev.example        # Plantilla de variables para desarrollo
+├── .env.prod.example       # Plantilla de variables para producción
+├── AGENTS.md               # Instrucciones y convenciones para agentes de IA
+├── go.mod                  # Definición del módulo y dependencias de Go
+├── README.md               # Documentación general del proyecto
+└── TODO.md                 # Tareas pendientes y mejoras planificadas
 ```
 
 ---
