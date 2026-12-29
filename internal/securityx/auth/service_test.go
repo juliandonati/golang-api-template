@@ -48,14 +48,6 @@ func (m *mockRepository) SaveUser(c context.Context, user *user.User) error {
 	return args.Error(0)
 }
 
-var jwtKey, jwtDuration string
-
-func TestMain(m *testing.M) {
-	jwtKey = "jwtKeyParaTesting"
-	jwtDuration = "600"
-
-	m.Run()
-}
 func TestRegisterUserReturnsUserSuccessfully(t *testing.T) {
 	// Arrange
 	mockUsername, mockEmail, mockPassword := "carlitos", "carlos123@email.com", "Password123!"

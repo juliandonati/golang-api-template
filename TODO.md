@@ -1,8 +1,6 @@
 ## [GoLang API Template](./README.md) >> TODO
 
 ### TODO
-  
-- Agregar Tests de integración de Auth
 
 - Agregar Dockerización
 
