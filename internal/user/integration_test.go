@@ -1270,6 +1270,148 @@ func TestRoutesWithInvalidIDReturnBadRequestHTTP(t *testing.T) {
 	}
 }
 
+func TestDeactivateReactivateAndBanUserReturnOKHTTP(t *testing.T) {
+	testCases := []struct {
+		name          string
+		path          string
+		initialPath   string
+		expectedState string
+	}{
+		{name: "DeactivateUser", path: "/api/v1/users/1/deactivate", expectedState: "INACTIVE"},
+		{name: "ReactivateUser", path: "/api/v1/users/1/reactivate", initialPath: "/api/v1/users/1/deactivate", expectedState: "ACTIVE"},
+		{name: "BanUser", path: "/api/v1/users/1/ban", expectedState: "BANNED"},
+		{name: "BanInactiveUser", initialPath: "/api/v1/users/1/deactivate", path: "/api/v1/users/1/ban", expectedState: "BANNED"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			// Arrange
+			cleanDBAndLoadTestUsers(t)
+			admin := &GetTestUsers()[0]
+			if testCase.initialPath != "" {
+				initialReq := httptest.NewRequest(http.MethodPost, testCase.initialPath, nil)
+				setAuthenticationHeader(t, admin, initialReq)
+				initialRec := httptest.NewRecorder()
+				testRouter.ServeHTTP(initialRec, initialReq)
+				require.Equal(t, http.StatusOK, initialRec.Code)
+			}
+
+			// Act
+			for attempt := 0; attempt < 2; attempt++ {
+				req := httptest.NewRequest(http.MethodPost, testCase.path, nil)
+				setAuthenticationHeader(t, admin, req)
+				rec := httptest.NewRecorder()
+				testRouter.ServeHTTP(rec, req)
+				res := rec.Result()
+
+				jsonDecoder := json.NewDecoder(res.Body)
+				jsonDecoder.DisallowUnknownFields()
+				var response SuccessfulUpdateResponse
+				errDecode := jsonDecoder.Decode(&response)
+				res.Body.Close()
+				savedUser, err := gorm.G[User](testDB).Where("id = ?", 1).First(t.Context())
+
+				// Assert
+				require.Equal(t, http.StatusOK, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusOK, res.StatusCode)
+				require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+				require.NoError(t, err)
+				assert.NotEmpty(t, response.Response)
+				assert.Equal(t, testCase.expectedState, savedUser.State, "Se esperaba el estado %s y se obtuvo %s", testCase.expectedState, savedUser.State)
+			}
+		})
+	}
+}
+
+func TestDeactivateReactivateAndBanUserReturnDocumentedErrorsHTTP(t *testing.T) {
+	endpoints := []struct {
+		name               string
+		pathSuffix         string
+		conflictWhenBanned bool
+	}{
+		{name: "DeactivateUser", pathSuffix: "/deactivate", conflictWhenBanned: true},
+		{name: "ReactivateUser", pathSuffix: "/reactivate", conflictWhenBanned: true},
+		{name: "BanUser", pathSuffix: "/ban", conflictWhenBanned: false},
+	}
+	testCases := []struct {
+		name       string
+		id         string
+		statusCode int
+		authUser   *User
+	}{
+		{name: "InvalidID", id: "invalid", statusCode: http.StatusBadRequest, authUser: &GetTestUsers()[0]},
+		{name: "Unauthorized", id: "1", statusCode: http.StatusUnauthorized},
+		{name: "Forbidden", id: "1", statusCode: http.StatusForbidden, authUser: &GetTestUsers()[1]},
+		{name: "NotFound", id: "999", statusCode: http.StatusNotFound, authUser: &GetTestUsers()[0]},
+	}
+
+	for _, endpoint := range endpoints {
+		for _, testCase := range testCases {
+			t.Run(endpoint.name+"/"+testCase.name, func(t *testing.T) {
+				// Arrange
+				cleanDBAndLoadTestUsers(t)
+				req := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+testCase.id+endpoint.pathSuffix, nil)
+				if testCase.authUser != nil {
+					setAuthenticationHeader(t, testCase.authUser, req)
+				}
+				rec := httptest.NewRecorder()
+
+				// Act
+				testRouter.ServeHTTP(rec, req)
+				res := rec.Result()
+				defer res.Body.Close()
+
+				jsonDecoder := json.NewDecoder(res.Body)
+				jsonDecoder.DisallowUnknownFields()
+				var responseError errorx.AppError
+				errDecode := jsonDecoder.Decode(&responseError)
+
+				// Assert
+				require.Equal(t, testCase.statusCode, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", testCase.statusCode, res.StatusCode)
+				require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+				assert.Equal(t, testCase.statusCode, responseError.StatusCode)
+			})
+		}
+	}
+
+	for _, endpoint := range endpoints {
+		if !endpoint.conflictWhenBanned {
+			continue
+		}
+		t.Run(endpoint.name+"/BannedUser", func(t *testing.T) {
+			// Arrange
+			cleanDBAndLoadTestUsers(t)
+			banReq := httptest.NewRequest(http.MethodPost, "/api/v1/users/1/ban", nil)
+			setAuthenticationHeader(t, &GetTestUsers()[0], banReq)
+			banRec := httptest.NewRecorder()
+			testRouter.ServeHTTP(banRec, banReq)
+			require.Equal(t, http.StatusOK, banRec.Code)
+
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/users/1"+endpoint.pathSuffix, nil)
+			setAuthenticationHeader(t, &GetTestUsers()[0], req)
+			rec := httptest.NewRecorder()
+
+			// Act
+			testRouter.ServeHTTP(rec, req)
+			res := rec.Result()
+			defer res.Body.Close()
+
+			jsonDecoder := json.NewDecoder(res.Body)
+			jsonDecoder.DisallowUnknownFields()
+			var responseError errorx.AppError
+			errDecode := jsonDecoder.Decode(&responseError)
+
+			// Assert
+			require.Equal(t, http.StatusConflict, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusConflict, res.StatusCode)
+			require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+			assert.Equal(t, http.StatusConflict, responseError.StatusCode)
+
+			savedUser, err := gorm.G[User](testDB).Where("id = ?", 1).First(t.Context())
+			require.NoError(t, err)
+			assert.Equal(t, "BANNED", savedUser.State, "El estado del usuario debía seguir siendo BANNED")
+		})
+	}
+}
+
 // testHelpers
 
 func cleanDB() {

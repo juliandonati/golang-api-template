@@ -17,6 +17,9 @@ definitions:
         type: string
       username:
         type: string
+    required:
+    - password
+    - username
     type: object
   securityx.RegisterDTO:
     properties:
@@ -121,6 +124,8 @@ definitions:
         type: integer
       role:
         type: string
+      state:
+        type: string
       updated_at:
         type: string
       username:
@@ -158,7 +163,11 @@ paths:
           schema:
             $ref: '#/definitions/securityx.TokenResponseDTO'
         "401":
-          description: Unauthorized
+          description: Combinación de credenciales incorrectas
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Cuenta desactivada o baneada
           schema:
             $ref: '#/definitions/errorx.AppError'
       summary: Inicia sesión de un usuario
@@ -299,6 +308,96 @@ paths:
           schema:
             $ref: '#/definitions/errorx.AppError'
       summary: Devuelve la info pública de un usuario
+      tags:
+      - user
+  /users/{id}/ban:
+    post:
+      consumes:
+      - application/json
+      description: Permite banear un usuario con su ID si se es admin
+      parameters:
+      - description: ID del usuario a banear
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Usuario baneado con éxito o usuario ya baneado
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido o ID inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Banear usuario
+      tags:
+      - user
+  /users/{id}/deactivate:
+    post:
+      consumes:
+      - application/json
+      description: Permite desactivar un usuario con su ID si se es admin
+      parameters:
+      - description: ID del usuario a desactivar
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Usuario desactivado con éxito o usuario ya desactivado
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido o ID inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: El usuario está baneado permanentemente
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Desactivar usuario
       tags:
       - user
   /users/{id}/details:
@@ -445,6 +544,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Cambiar contraseña de un usuario
+      tags:
+      - user
+  /users/{id}/reactivate:
+    post:
+      consumes:
+      - application/json
+      description: Permite reactivar un usuario con su ID si se es admin
+      parameters:
+      - description: ID del usuario a reactivar
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Usuario reactivado con éxito o usuario ya activo
+          schema:
+            $ref: '#/definitions/user.SuccessfulUpdateResponse'
+        "400":
+          description: JWT inválido o ID inválido
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "401":
+          description: No iniciaste sesión
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "403":
+          description: Permisos insuficientes
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "404":
+          description: Usuario no encontrado
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "409":
+          description: El usuario está baneado permanentemente
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+        "500":
+          description: Error interno
+          schema:
+            $ref: '#/definitions/errorx.AppError'
+      security:
+      - BearerAuth: []
+      summary: Reactivar usuario
       tags:
       - user
   /users/{id}/role:

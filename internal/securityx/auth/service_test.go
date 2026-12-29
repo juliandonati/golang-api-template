@@ -12,6 +12,7 @@ import (
 	"github.com/golang-api-template/internal/role"
 	"github.com/golang-api-template/internal/securityx/hasher"
 	"github.com/golang-api-template/internal/securityx/jwtx"
+	"github.com/golang-api-template/internal/state"
 	"github.com/golang-api-template/internal/user"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -82,12 +83,13 @@ func TestRegisterUserReturnsUserSuccessfully(t *testing.T) {
 	// Assert
 	assert.NoError(t, err)
 	assert.NotNil(t, userToRegister)
-	assert.NotNil(t, userToRegister.ID)
+	assert.Equal(t, uint64(7), userToRegister.ID)
 	assert.Equal(t, mockUsername, userToRegister.Username, "El nombre de usuario devuelto %s no es el esperado %s", userToRegister.Username, mockUsername)
 	assert.Equal(t, mockEmail, userToRegister.Email, "El email devuelto %s no es el esperado %s", userToRegister.Email, mockEmail)
 	assert.NotEqual(t, mockPassword, userToRegister.Password, "La contraseña %s no difiere de la entregada %s (tiene que ser encriptada)", userToRegister.Password, mockPassword)
 	assert.Equal(t, createdAt, userToRegister.CreatedAt, "El tiempo de creación devuelto %v no es el esperado %v", userToRegister.CreatedAt, createdAt)
 	assert.Equal(t, updatedAt, userToRegister.UpdatedAt, "El tiempo de actualización devuelto %v no es el esperado %v", userToRegister.UpdatedAt, updatedAt)
+	mockRepo.AssertExpectations(t)
 }
 func TestRegisterUserReturnsConflictBecauseOfEmail(t *testing.T) {
 	// Arrange
@@ -109,7 +111,9 @@ func TestRegisterUserReturnsConflictBecauseOfEmail(t *testing.T) {
 
 	// Assert
 	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
-	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un NotFound, pero fue devuelto un %v", err.Error())
+	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser de conflicto, pero fue devuelto un %v", err.Error())
+	mockRepo.AssertNotCalled(t, "ExistsByUsername", mock.Anything, mock.Anything)
+	mockRepo.AssertExpectations(t)
 }
 func TestRegisterUserReturnsConflictBecauseOfUsername(t *testing.T) {
 	// Arrange
@@ -131,7 +135,8 @@ func TestRegisterUserReturnsConflictBecauseOfUsername(t *testing.T) {
 
 	// Assert
 	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
-	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un NotFound, pero fue devuelto un %v", err.Error())
+	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser de conflicto, pero fue devuelto un %v", err.Error())
+	mockRepo.AssertExpectations(t)
 }
 
 func TestRegisterUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
@@ -156,6 +161,7 @@ func TestRegisterUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
 	// Assert
 	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
@@ -164,6 +170,7 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 	userToLogin := &user.User{
 		Username: mockUsername,
 		Password: mockPassword,
+		State:    state.STATE_ACTIVE,
 	}
 	hashedMockPassword, errHash := hasher.HashPassword(mockPassword)
 	require.NoError(t, errHash, "No se pudo hashear la contraseña de prueba: %v", errHash)
@@ -180,10 +187,10 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 	// Act
 	tokenDetails, err := service.loginUser(ctx, userToLogin)
 	// Assert
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	require.NotNil(t, tokenDetails, "tokenDetails no debería haber devuelto nil")
 	userClaims, errJWT := jwtx.ValidateJWTAndGetClaims(tokenDetails.AccessToken, []byte(jwtKey))
-	assert.NoError(t, errJWT)
+	require.NoError(t, errJWT)
 	assert.NotNil(t, userClaims, "Las UserClaims del token no deberían ser nil")
 	subjectNumber, errPUint := strconv.ParseUint(userClaims.Subject, 10, 64)
 	require.NoError(t, errPUint, "Falló ParseUint con sub = %s, error = %v", userClaims.Subject, errPUint)
@@ -198,6 +205,7 @@ func TestLoginUserReturnsJWTSuccessfully(t *testing.T) {
 	assert.WithinDuration(t, time.Now().Add(time.Duration(jwtDurationNumber)*time.Second).UTC(),
 		userClaims.ExpiresAt.Time, time.Duration(5*time.Second),
 		"El JWT debería expirar %d segundos luego de su fecha de expiración", jwtDurationNumber)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestLoginUserReturnsUnauthorizedBecauseOfUnexistentUser(t *testing.T) {
@@ -238,6 +246,43 @@ func TestLoginUserReturnsUnauthorizedBecauseOfWrongPassword(t *testing.T) {
 	assert.ErrorIs(t, err, errorx.UnauthorizedLoginError)
 	assert.Nil(t, tokenDetails)
 	mockRepo.AssertExpectations(t)
+}
+
+func TestLoginUserReturnsForbiddenWhenAccountIsInactiveOrBanned(t *testing.T) {
+	testCases := []struct {
+		name  string
+		state string
+	}{
+		{name: "InactiveAccount", state: "INACTIVE"},
+		{name: "BannedAccount", state: "BANNED"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			// Arrange
+			mockUsername, mockPassword := "carlitos", "Password123!"
+			mockUser := &user.User{Username: mockUsername, Password: mockPassword}
+			hashedMockPassword, errHash := hasher.HashPassword(mockPassword)
+			require.NoError(t, errHash)
+			mockRepo := new(mockRepository)
+			mockRepo.On("GetByUsername", mock.Anything, mockUsername).Return(
+				&user.User{
+					Username: mockUsername,
+					Password: string(hashedMockPassword),
+					State:    testCase.state,
+				}, nil).Once()
+			service := NewService(mockRepo, jwtKey, jwtDuration)
+
+			// Act
+			tokenDetails, err := service.loginUser(t.Context(), mockUser)
+
+			// Assert
+			require.Error(t, err)
+			assert.ErrorIs(t, err, errorx.NewAppError(http.StatusForbidden, ""))
+			assert.Nil(t, tokenDetails)
+			mockRepo.AssertExpectations(t)
+		})
+	}
 }
 
 func TestLoginUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {

@@ -47,6 +47,7 @@ class UserPrivateInfoDTO{
     + ID : long
     + username : string
     + email : string
+    + state : string
     + role : string
     + createdAt : Time
     + updatedAt : Time

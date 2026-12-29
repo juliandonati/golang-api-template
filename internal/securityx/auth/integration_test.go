@@ -93,6 +93,7 @@ func TestRegisterUserReturnsCreatedHTTP(t *testing.T) {
 	assert.NotZero(t, createdUser.ID)
 	assert.Equal(t, username, createdUser.Username)
 	assert.Equal(t, email, createdUser.Email)
+	assert.Equal(t, "ACTIVE", savedUser.State)
 	assert.Equal(t, role.ROLE_USER, createdUser.Role)
 	assert.NotZero(t, createdUser.CreatedAt)
 	assert.Equal(t, createdUser.ID, savedUser.ID)
@@ -232,6 +233,76 @@ func TestLoginReturnUnauthorizedHTTP(t *testing.T) {
 	require.Equal(t, http.StatusUnauthorized, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusUnauthorized, res.StatusCode)
 	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
 	assert.Equal(t, http.StatusUnauthorized, responseError.StatusCode)
+}
+
+func TestLoginReturnsForbiddenWhenAccountIsInactiveOrBannedHTTP(t *testing.T) {
+	testCases := []struct {
+		name  string
+		state string
+	}{
+		{name: "InactiveAccount", state: "INACTIVE"},
+		{name: "BannedAccount", state: "BANNED"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			// Arrange
+			cleanDB()
+			testUser := GetTestUsers()[1]
+			password := "Password123!"
+			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+			require.NoError(t, err)
+			testUser.Password = string(hashedPassword)
+			testUser.State = testCase.state
+			require.NoError(t, testRepository.SaveUser(t.Context(), &testUser))
+			savedUser, err := gorm.G[user.User](testDB).Where("id = ?", testUser.ID).First(t.Context())
+			require.NoError(t, err)
+			require.Equal(t, testCase.state, savedUser.State, "El estado de la cuenta debía persistirse como %s", testCase.state)
+
+			reqBody := strings.NewReader(`{"username":"juan_perez","password":"Password123!"}`)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", reqBody)
+			rec := httptest.NewRecorder()
+
+			// Act
+			testRouter.ServeHTTP(rec, req)
+			res := rec.Result()
+			defer res.Body.Close()
+
+			jsonDecoder := json.NewDecoder(res.Body)
+			jsonDecoder.DisallowUnknownFields()
+			var responseError errorx.AppError
+			errDecode := jsonDecoder.Decode(&responseError)
+
+			// Assert
+			require.Equal(t, http.StatusForbidden, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusForbidden, res.StatusCode)
+			require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+			assert.Equal(t, http.StatusForbidden, responseError.StatusCode)
+		})
+	}
+}
+
+func TestLoginReturnsBadRequestHTTP(t *testing.T) {
+	// Arrange
+	cleanDB()
+	reqBody := strings.NewReader(`{"username":"","password":"we"}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", reqBody)
+	rec := httptest.NewRecorder()
+
+	// Act
+	testRouter.ServeHTTP(rec, req)
+	res := rec.Result()
+	defer res.Body.Close()
+
+	jsonDecoder := json.NewDecoder(res.Body)
+	jsonDecoder.DisallowUnknownFields()
+	var responseError errorx.AppError
+	errDecode := jsonDecoder.Decode(&responseError)
+
+	// Assert
+	require.Equal(t, http.StatusBadRequest, res.StatusCode, "Se esperaba el código de estado %d y se obtuvo %d", http.StatusBadRequest, res.StatusCode)
+	require.NoErrorf(t, errDecode, "Error al decodificar la respuesta: %v", errDecode)
+	assert.Equal(t, http.StatusBadRequest, responseError.StatusCode)
+	assert.NotEmpty(t, responseError.Fields)
 }
 
 func cleanDB() {

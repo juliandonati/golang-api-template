@@ -33,6 +33,7 @@ func mapEntityToUserPrivateInfoDto(entity *User) *UserPrivateInfoDTO {
 		Username:  entity.Username,
 		Email:     entity.Email,
 		Role:      entity.Role,
+		State:     entity.State,
 		CreatedAt: entity.CreatedAt,
 		UpdatedAt: entity.UpdatedAt,
 	}

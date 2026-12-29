@@ -9,8 +9,8 @@ type RegisterDTO struct {
 	Password string `json:"password" binding:"required,safe_password"`
 }
 type LoginDTO struct {
-	Username string
-	Password string
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 const TOKEN_TYPE = "Bearer"

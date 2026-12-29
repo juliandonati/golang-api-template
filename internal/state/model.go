@@ -1,0 +1,7 @@
+package state
+
+const (
+	STATE_ACTIVE   = "ACTIVE"
+	STATE_INACTIVE = "INACTIVE"
+	STATE_BANNED   = "BANNED"
+)

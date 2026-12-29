@@ -11,6 +11,7 @@ classDiagram
         + username : string
         + email : string
         + passwordHash : string
+        + state : string
         + role : string
         + createdAt : Date
         + updatedAt : Date

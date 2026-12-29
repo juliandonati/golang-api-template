@@ -15,6 +15,7 @@ import (
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/securityx"
 	"github.com/golang-api-template/internal/securityx/hasher"
+	"github.com/golang-api-template/internal/state"
 	"github.com/golang-api-template/internal/user"
 )
 
@@ -52,6 +53,14 @@ func (s *service) loginUser(ctx context.Context, loginEntity *user.User) (*secur
 
 	if !hasher.Matches(user.Password, loginEntity.Password) {
 		return nil, errorx.UnauthorizedLoginError
+	}
+
+	if user.State == state.STATE_INACTIVE {
+		return nil, errorx.NewAppError(http.StatusForbidden, "Cuenta desactivada")
+	}
+
+	if user.State == state.STATE_BANNED {
+		return nil, errorx.NewAppError(http.StatusForbidden, "Cuenta baneada permanentemente")
 	}
 
 	jwtDurationNumber, errDurationNumber := strconv.Atoi(s.jwtDuration)

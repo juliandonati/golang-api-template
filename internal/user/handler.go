@@ -36,6 +36,9 @@ type Service interface {
 	updateUsername(ctx context.Context, id uint64, newUsername string) error
 	updateEmail(ctx context.Context, id uint64, newEmail string) error
 	updateRole(ctx context.Context, id uint64, newRole string) error
+	deactivateUser(ctx context.Context, id uint64) error
+	reactivateUser(ctx context.Context, id uint64) error
+	banUser(ctx context.Context, id uint64) error
 }
 
 func NewHandler(s Service) *Handler {
@@ -446,6 +449,99 @@ func (h *Handler) UpdateMyEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, &SuccessfulUpdateResponse{UpdatedEmailMessage})
 }
 
+// DeactivateUser godoc
+// @Summary      Desactivar usuario
+// @Description  Permite desactivar un usuario con su ID si se es admin
+// @Tags         user
+// @Produce      json
+// @Security BearerAuth
+// @Param        id path      int  true  "ID del usuario a desactivar"
+// @Accept       json
+// @Success      200      {object} SuccessfulUpdateResponse "Usuario desactivado con éxito o usuario ya desactivado"
+// @Failure      400      {object}  errorx.AppError "JWT inválido o ID inválido"
+// @Failure      401      {object}  errorx.AppError "No iniciaste sesión"
+// @Failure      403      {object}  errorx.AppError "Permisos insuficientes"
+// @Failure      404      {object}  errorx.AppError "Usuario no encontrado"
+// @Failure      409      {object}  errorx.AppError "El usuario está baneado permanentemente"
+// @Failure      500      {object}  errorx.AppError "Error interno"
+// @Router       /users/{id}/deactivate [post]
+func (h *Handler) DeactivateUser(c *gin.Context) {
+	id, ok := getIDFromParams(c)
+	if !ok {
+		return
+	}
+
+	err := h.service.deactivateUser(c, id)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, &SuccessfulUpdateResponse{Response: "Usuario desactivado con éxito"})
+}
+
+// ReactivateUser godoc
+// @Summary      Reactivar usuario
+// @Description  Permite reactivar un usuario con su ID si se es admin
+// @Tags         user
+// @Produce      json
+// @Security BearerAuth
+// @Param        id path      int  true  "ID del usuario a reactivar"
+// @Accept       json
+// @Success      200      {object} SuccessfulUpdateResponse "Usuario reactivado con éxito o usuario ya activo"
+// @Failure      400      {object}  errorx.AppError "JWT inválido o ID inválido"
+// @Failure      401      {object}  errorx.AppError "No iniciaste sesión"
+// @Failure      403      {object}  errorx.AppError "Permisos insuficientes"
+// @Failure      404      {object}  errorx.AppError "Usuario no encontrado"
+// @Failure      409      {object}  errorx.AppError "El usuario está baneado permanentemente"
+// @Failure      500      {object}  errorx.AppError "Error interno"
+// @Router       /users/{id}/reactivate [post]
+func (h *Handler) ReactivateUser(c *gin.Context) {
+	id, ok := getIDFromParams(c)
+	if !ok {
+		return
+	}
+
+	err := h.service.reactivateUser(c, id)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, &SuccessfulUpdateResponse{Response: "Usuario reactivado con éxito"})
+}
+
+// BanUser godoc
+// @Summary      Banear usuario
+// @Description  Permite banear un usuario con su ID si se es admin
+// @Tags         user
+// @Produce      json
+// @Security BearerAuth
+// @Param        id path      int  true  "ID del usuario a banear"
+// @Accept       json
+// @Success      200      {object} SuccessfulUpdateResponse "Usuario baneado con éxito o usuario ya baneado"
+// @Failure      400      {object}  errorx.AppError "JWT inválido o ID inválido"
+// @Failure      401      {object}  errorx.AppError "No iniciaste sesión"
+// @Failure      403      {object}  errorx.AppError "Permisos insuficientes"
+// @Failure      404      {object}  errorx.AppError "Usuario no encontrado"
+// @Failure      500      {object}  errorx.AppError "Error interno"
+// @Router       /users/{id}/ban [post]
+func (h *Handler) BanUser(c *gin.Context) {
+	id, ok := getIDFromParams(c)
+	if !ok {
+		return
+	}
+
+	err := h.service.banUser(c, id)
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	c.JSON(http.StatusOK, &SuccessfulUpdateResponse{Response: "Usuario baneado con éxito"})
+}
+
+// FUNCIONES HELPER
 // Devuelve la id + true si tiene exito, si no, devuelve 0 + false.
 func getIDFromParams(c *gin.Context) (uint64, bool) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)

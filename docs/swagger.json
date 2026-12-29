@@ -38,7 +38,13 @@
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "Combinación de credenciales incorrectas",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Cuenta desactivada o baneada",
                         "schema": {
                             "$ref": "#/definitions/errorx.AppError"
                         }
@@ -557,6 +563,146 @@
                 }
             }
         },
+        "/users/{id}/ban": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite banear un usuario con su ID si se es admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Banear usuario",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a banear",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Usuario baneado con éxito o usuario ya baneado",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o ID inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/{id}/deactivate": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite desactivar un usuario con su ID si se es admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Desactivar usuario",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a desactivar",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Usuario desactivado con éxito o usuario ya desactivado",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o ID inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "El usuario está baneado permanentemente",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
         "/users/{id}/details": {
             "get": {
                 "security": [
@@ -779,6 +925,79 @@
                 }
             }
         },
+        "/users/{id}/reactivate": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Permite reactivar un usuario con su ID si se es admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user"
+                ],
+                "summary": "Reactivar usuario",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID del usuario a reactivar",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Usuario reactivado con éxito o usuario ya activo",
+                        "schema": {
+                            "$ref": "#/definitions/user.SuccessfulUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JWT inválido o ID inválido",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "No iniciaste sesión",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "Permisos insuficientes",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Usuario no encontrado",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "El usuario está baneado permanentemente",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    },
+                    "500": {
+                        "description": "Error interno",
+                        "schema": {
+                            "$ref": "#/definitions/errorx.AppError"
+                        }
+                    }
+                }
+            }
+        },
         "/users/{id}/role": {
             "patch": {
                 "security": [
@@ -958,6 +1177,10 @@
         },
         "securityx.LoginDTO": {
             "type": "object",
+            "required": [
+                "password",
+                "username"
+            ],
             "properties": {
                 "password": {
                     "type": "string"
@@ -1118,6 +1341,9 @@
                     "type": "integer"
                 },
                 "role": {
+                    "type": "string"
+                },
+                "state": {
                     "type": "string"
                 },
                 "updated_at": {

@@ -11,9 +11,11 @@ type User struct {
 	Email    string `gorm:"unique"`
 	Password string `gorm:"not null"`
 
+	State string `gorm:"not null;default:ACTIVE"`
+
 	Role string `gorm:"not null"`
 
 	// Estos dos campos los detecta y llena automaticamente GORM
-	CreatedAt time.Time `gorm:"<-create,not null"`
+	CreatedAt time.Time `gorm:"<-create;not null"`
 	UpdatedAt time.Time
 }

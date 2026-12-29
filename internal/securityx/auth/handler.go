@@ -59,7 +59,8 @@ func (h *Handler) RegisterUser(c *gin.Context) {
 // @Produce      json
 // @Param        loginDTO   body      securityx.LoginDTO  true  "DTO de inicio de sesión"
 // @Success      200      {object}  securityx.TokenResponseDTO
-// @Failure      401      {object}  errorx.AppError
+// @Failure      401      {object}  errorx.AppError "Combinación de credenciales incorrectas"
+// @Failure      403      {object}  errorx.AppError "Cuenta desactivada o baneada"
 // @Router       /auth/login [post]
 func (h *Handler) Login(c *gin.Context) {
 	var loginDto securityx.LoginDTO

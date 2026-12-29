@@ -37,6 +37,9 @@ func SetUserRoutes(api *gin.RouterGroup, handler *Handler, jwtKey string) {
 				requiringAdminAuthorization.DELETE("/:id", handler.DeleteUserByID)
 				requiringAdminAuthorization.PATCH("/:id/role", handler.UpdateRoleByID)
 				requiringAdminAuthorization.POST("", handler.CreateUser)
+				requiringAdminAuthorization.POST("/:id/deactivate", handler.DeactivateUser)
+				requiringAdminAuthorization.POST("/:id/reactivate", handler.ReactivateUser)
+				requiringAdminAuthorization.POST("/:id/ban", handler.BanUser)
 			}
 		}
 	}

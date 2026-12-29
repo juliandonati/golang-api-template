@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang-api-template/internal/errorx"
 	"github.com/golang-api-template/internal/securityx/hasher"
+	"github.com/golang-api-template/internal/state"
 	"gorm.io/gorm"
 )
 
@@ -20,6 +21,9 @@ type Repository interface {
 	UpdateEmail(ctx context.Context, id uint64, newEmail string) error
 	UpdateUsername(ctx context.Context, id uint64, newUsername string) error
 	UpdateRole(ctx context.Context, id uint64, newRole string) error
+	DeactivateUser(ctx context.Context, id uint64) error
+	ReactivateUser(ctx context.Context, id uint64) error
+	BanUser(ctx context.Context, id uint64) error
 	DeleteByID(ctx context.Context, id uint64) error
 }
 
@@ -151,6 +155,58 @@ func (s *service) updateRole(ctx context.Context, id uint64, newRole string) err
 		}
 		return errorx.InternalError
 	}
+	return nil
+}
+
+func (s *service) deactivateUser(ctx context.Context, id uint64) error {
+	user, err := s.repository.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errorx.NewResourceNotFoundError("El id ingresado no corresponde a ningun usuario")
+		}
+		return errorx.InternalError
+	}
+	if user.State == state.STATE_BANNED {
+		return errorx.NewAppError(http.StatusConflict, "El usuario se encuentra baneado permanentemente. Esto es irreversible.")
+	}
+
+	err = s.repository.DeactivateUser(ctx, id)
+	if err != nil {
+		return errorx.InternalError
+	}
+
+	return nil
+}
+
+func (s *service) reactivateUser(ctx context.Context, id uint64) error {
+	user, err := s.repository.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errorx.NewResourceNotFoundError("El id ingresado no corresponde a ningun usuario")
+		}
+		return errorx.InternalError
+	}
+	if user.State == state.STATE_BANNED {
+		return errorx.NewAppError(http.StatusConflict, "El usuario se encuentra baneado permanentemente. Esto es irreversible.")
+	}
+
+	err = s.repository.ReactivateUser(ctx, id)
+	if err != nil {
+		return errorx.InternalError
+	}
+
+	return nil
+}
+
+func (s *service) banUser(ctx context.Context, id uint64) error {
+	err := s.repository.BanUser(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errorx.NewResourceNotFoundError("El id ingresado no corresponde a ningun usuario")
+		}
+		return errorx.InternalError
+	}
+
 	return nil
 }
 

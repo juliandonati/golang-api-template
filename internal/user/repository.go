@@ -35,6 +35,18 @@ func (r *repository) UpdateRole(ctx context.Context, id uint64, newRole string) 
 	return r.update(ctx, id, "role", newRole)
 }
 
+func (r *repository) DeactivateUser(ctx context.Context, id uint64) error {
+	return r.update(ctx, id, "state", "INACTIVE")
+}
+
+func (r *repository) ReactivateUser(ctx context.Context, id uint64) error {
+	return r.update(ctx, id, "state", "ACTIVE")
+}
+
+func (r *repository) BanUser(ctx context.Context, id uint64) error {
+	return r.update(ctx, id, "state", "BANNED")
+}
+
 func (r *repository) update(ctx context.Context, id uint64, fieldName string, fieldValue any) error {
 	queryStr := fmt.Sprintf(`UPDATE users SET %s = '%v', updated_at = NOW() WHERE id = %d`, fieldName, fieldValue, id)
 	result := r.db.WithContext(ctx).Exec(queryStr)

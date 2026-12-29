@@ -59,6 +59,24 @@ func (m *mockRepository) UpdateRole(ctx context.Context, id uint64, newRole stri
 	return args.Error(0)
 }
 
+func (m *mockRepository) DeactivateUser(ctx context.Context, id uint64) error {
+	args := m.Called(ctx, id)
+
+	return args.Error(0)
+}
+
+func (m *mockRepository) ReactivateUser(ctx context.Context, id uint64) error {
+	args := m.Called(ctx, id)
+
+	return args.Error(0)
+}
+
+func (m *mockRepository) BanUser(ctx context.Context, id uint64) error {
+	args := m.Called(ctx, id)
+
+	return args.Error(0)
+}
+
 func (m *mockRepository) ExistsByUsername(c context.Context, username string) (bool, error) {
 	args := m.Called(c, username)
 
@@ -109,12 +127,13 @@ func TestCreateUserReturnsUserSuccessfully(t *testing.T) {
 	// Assert
 	assert.NoError(t, err)
 	assert.NotNil(t, userToCreate)
-	assert.NotNil(t, userToCreate.ID)
+	assert.Equal(t, uint64(7), userToCreate.ID)
 	assert.Equal(t, mockUsername, userToCreate.Username, "El nombre de usuario devuelto %s no es el esperado %s", userToCreate.Username, mockUsername)
 	assert.Equal(t, mockEmail, userToCreate.Email, "El email devuelto %s no es el esperado %s", userToCreate.Email, mockEmail)
 	assert.NotEqual(t, mockPassword, userToCreate.Password, "La contraseña %s no difiere de la entregada %s (tiene que ser encriptada)", userToCreate.Password, mockPassword)
 	assert.Equal(t, createdAt, userToCreate.CreatedAt, "El tiempo de creación devuelto %v no es el esperado %v", userToCreate.CreatedAt, createdAt)
 	assert.Equal(t, updatedAt, userToCreate.UpdatedAt, "El tiempo de actualización devuelto %v no es el esperado %v", userToCreate.UpdatedAt, updatedAt)
+	mockRepo.AssertExpectations(t)
 }
 func TestCreateUserReturnsConflictBecauseOfEmail(t *testing.T) {
 	// Arrange
@@ -127,7 +146,7 @@ func TestCreateUserReturnsConflictBecauseOfEmail(t *testing.T) {
 	}
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByEmail", mock.Anything, mockEmail).Return(true, nil).Once()
-	mockRepo.AssertNotCalled(t, "ExistsByUsername", mock.Anything, mock.Anything)
+
 	service := NewService(mockRepo)
 	ctx := t.Context()
 
@@ -136,7 +155,9 @@ func TestCreateUserReturnsConflictBecauseOfEmail(t *testing.T) {
 
 	// Assert
 	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
-	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un NotFound, pero fue devuelto un %v", err.Error())
+	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un Conflict, pero fue devuelto un %v", err.Error())
+	mockRepo.AssertNotCalled(t, "ExistsByUsername", mock.Anything, mock.Anything)
+	mockRepo.AssertExpectations(t)
 }
 func TestCreateUserReturnsConflictBecauseOfUsername(t *testing.T) {
 	// Arrange
@@ -158,7 +179,8 @@ func TestCreateUserReturnsConflictBecauseOfUsername(t *testing.T) {
 
 	// Assert
 	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
-	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un NotFound, pero fue devuelto un %v", err.Error())
+	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""), "El error debía ser un Conflict, pero fue devuelto un %v", err.Error())
+	mockRepo.AssertExpectations(t)
 }
 
 func TestCreateUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
@@ -183,6 +205,7 @@ func TestCreateUserReturnsInternalErrorBecauseOfDBError(t *testing.T) {
 	// Assert
 	assert.Error(t, err, "El método debió lanzar un error y no lo hizo")
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestGetByIdReturnsExistingUser(t *testing.T) {
@@ -219,6 +242,7 @@ func TestGetByIdReturnsExistingUser(t *testing.T) {
 	assert.Equal(t, mockCAt, user.CreatedAt, "El createdAt del usuario debía ser %v pero es %v", mockCAt, user.CreatedAt)
 	assert.Equal(t, mockUAt, user.UpdatedAt, "El updatedAt del usuario debía ser %v pero es %v", mockUAt, user.UpdatedAt)
 	// Fijarse cuantas veces se ejecuta una función
+	mockRepo.AssertExpectations(t)
 }
 
 func TestGetByIdThrowsNotFoundError(t *testing.T) {
@@ -233,6 +257,7 @@ func TestGetByIdThrowsNotFoundError(t *testing.T) {
 	// Assert
 	assert.Nil(t, user, "User debería ser NIL y no lo es")
 	require.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
 }
 
 var mockUserToUpdate = &User{
@@ -261,6 +286,7 @@ func TestUpdatePasswordUpdatesItSuccessfully(t *testing.T) {
 
 	// Assert
 	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdatePasswordReturnsNotFoundError(t *testing.T) {
 	// Arrange
@@ -280,6 +306,7 @@ func TestUpdatePasswordReturnsNotFoundError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdatePasswordReturnsInternalError(t *testing.T) {
 	// Arrange
@@ -298,6 +325,7 @@ func TestUpdatePasswordReturnsInternalError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdateUsernameUpdatesItSuccessfully(t *testing.T) {
 	// Arrange
@@ -312,6 +340,7 @@ func TestUpdateUsernameUpdatesItSuccessfully(t *testing.T) {
 
 	// Assert
 	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateUsernameReturnsNotFoundError(t *testing.T) {
@@ -328,6 +357,7 @@ func TestUpdateUsernameReturnsNotFoundError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateUsernameReturnsConflictErrorBecauseOfGORM(t *testing.T) {
@@ -344,6 +374,7 @@ func TestUpdateUsernameReturnsConflictErrorBecauseOfGORM(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""))
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateUsernameReturnsConflictErrorBecauseOfService(t *testing.T) {
@@ -351,7 +382,6 @@ func TestUpdateUsernameReturnsConflictErrorBecauseOfService(t *testing.T) {
 	const newUsername = "nuevousername"
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByUsername", mock.Anything, newUsername).Return(true, nil)
-	mockRepo.On("UpdateUsername", mock.Anything, mockUserToUpdate.ID, newUsername).Return(nil).Once()
 	service := NewService(mockRepo)
 	ctx := t.Context()
 	// Act
@@ -360,6 +390,8 @@ func TestUpdateUsernameReturnsConflictErrorBecauseOfService(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""))
+	mockRepo.AssertNotCalled(t, "UpdateUsername", mock.Anything, mock.Anything, mock.Anything)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateUsernameReturnsInternalError(t *testing.T) {
@@ -376,6 +408,7 @@ func TestUpdateUsernameReturnsInternalError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdateEmailUpdatesItSuccessfully(t *testing.T) {
 	// Arrange
@@ -390,6 +423,7 @@ func TestUpdateEmailUpdatesItSuccessfully(t *testing.T) {
 
 	// Assert
 	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateEmailReturnsNotFoundError(t *testing.T) {
@@ -407,6 +441,7 @@ func TestUpdateEmailReturnsNotFoundError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateEmailReturnsConflictErrorBecauseOfGORM(t *testing.T) {
@@ -423,6 +458,7 @@ func TestUpdateEmailReturnsConflictErrorBecauseOfGORM(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""))
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateEmailReturnsConflictErrorBecauseOfService(t *testing.T) {
@@ -430,7 +466,6 @@ func TestUpdateEmailReturnsConflictErrorBecauseOfService(t *testing.T) {
 	const newEmail = "nuevoemail@outlook.com.ar"
 	mockRepo := new(mockRepository)
 	mockRepo.On("ExistsByEmail", mock.Anything, newEmail).Return(true, nil)
-	mockRepo.On("UpdateEmail", mock.Anything, mockUserToUpdate.ID, newEmail).Return(nil).Once()
 	service := NewService(mockRepo)
 	ctx := t.Context()
 	// Act
@@ -439,6 +474,8 @@ func TestUpdateEmailReturnsConflictErrorBecauseOfService(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""))
+	mockRepo.AssertNotCalled(t, "UpdateEmail", mock.Anything, mock.Anything, mock.Anything)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestUpdateEmailReturnsInternalError(t *testing.T) {
@@ -455,6 +492,7 @@ func TestUpdateEmailReturnsInternalError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdateRoleUpdatesItSuccessfully(t *testing.T) {
 	// Arrange
@@ -467,6 +505,7 @@ func TestUpdateRoleUpdatesItSuccessfully(t *testing.T) {
 
 	// Assert
 	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdateRoleReturnsNotFoundError(t *testing.T) {
 	// Arrange
@@ -480,6 +519,7 @@ func TestUpdateRoleReturnsNotFoundError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
 }
 func TestUpdateRoleReturnsInternalError(t *testing.T) {
 	// Arrange
@@ -493,6 +533,7 @@ func TestUpdateRoleReturnsInternalError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
 
 func TestDeleteUserByIDReturnsNoError(t *testing.T) {
@@ -505,6 +546,7 @@ func TestDeleteUserByIDReturnsNoError(t *testing.T) {
 	err := service.deleteUserByID(ctx, 1)
 	// Assert
 	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
 }
 func TestDeleteUserByIDReturnsInternalError(t *testing.T) {
 	// Arrange
@@ -517,4 +559,229 @@ func TestDeleteUserByIDReturnsInternalError(t *testing.T) {
 	// Assert
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestDeactivateUserReturnsNoError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "ACTIVE"}, nil).Once()
+	mockRepo.On("DeactivateUser", mock.Anything, uint64(1)).Return(nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.deactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestDeactivateUserReturnsNoErrorWhenAlreadyDeactivated(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "INACTIVE"}, nil).Once()
+	mockRepo.On("DeactivateUser", mock.Anything, uint64(1)).Return(nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.deactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestDeactivateUserReturnsNotFoundError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).Return(nil, gorm.ErrRecordNotFound).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.deactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
+}
+
+func TestDeactivateUserReturnsConflictWhenUserIsBanned(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "BANNED"}, nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.deactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""))
+	mockRepo.AssertExpectations(t)
+}
+
+func TestDeactivateUserReturnsInternalError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "ACTIVE"}, nil).Once()
+	mockRepo.On("DeactivateUser", mock.Anything, uint64(1)).Return(errors.New("internal error")).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.deactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestDeactivateUserReturnsInternalErrorWhenGetByIDFails(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).Return(nil, errors.New("internal error")).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.deactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestReactivateUserReturnsNoError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "INACTIVE"}, nil).Once()
+	mockRepo.On("ReactivateUser", mock.Anything, uint64(1)).Return(nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.reactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestReactivateUserReturnsNoErrorWhenAlreadyActive(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "ACTIVE"}, nil).Once()
+	mockRepo.On("ReactivateUser", mock.Anything, uint64(1)).Return(nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.reactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestReactivateUserReturnsNotFoundError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).Return(nil, gorm.ErrRecordNotFound).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.reactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
+}
+
+func TestReactivateUserReturnsConflictWhenUserIsBanned(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "BANNED"}, nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.reactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.NewAppError(http.StatusConflict, ""))
+	mockRepo.AssertExpectations(t)
+}
+
+func TestReactivateUserReturnsInternalError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).
+		Return(&User{ID: 1, State: "INACTIVE"}, nil).Once()
+	mockRepo.On("ReactivateUser", mock.Anything, uint64(1)).Return(errors.New("internal error")).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.reactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestReactivateUserReturnsInternalErrorWhenGetByIDFails(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("GetByID", mock.Anything, uint64(1)).Return(nil, errors.New("internal error")).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.reactivateUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestBanUserReturnsNoError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("BanUser", mock.Anything, uint64(1)).Return(nil).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.banUser(t.Context(), 1)
+
+	// Assert
+	assert.NoError(t, err)
+	mockRepo.AssertExpectations(t)
+}
+
+func TestBanUserReturnsNotFoundError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("BanUser", mock.Anything, uint64(1)).Return(gorm.ErrRecordNotFound).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.banUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.NewResourceNotFoundError(""))
+	mockRepo.AssertExpectations(t)
+}
+
+func TestBanUserReturnsInternalError(t *testing.T) {
+	// Arrange
+	mockRepo := new(mockRepository)
+	mockRepo.On("BanUser", mock.Anything, uint64(1)).Return(errors.New("internal error")).Once()
+	service := NewService(mockRepo)
+
+	// Act
+	err := service.banUser(t.Context(), 1)
+
+	// Assert
+	assert.ErrorIs(t, err, errorx.InternalError)
+	mockRepo.AssertExpectations(t)
 }
