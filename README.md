@@ -1,4 +1,11 @@
-# Golang API Template
+# Plantilla de una API RESTful en GoLang
+[![CI](https://github.com/juliandonati/golang-api-template/actions/workflows/main.yml/badge.svg)](https://github.com/juliandonati/golang-api-template/actions/workflows/main.yml)
+![Go Version](https://img.shields.io/github/go-mod/go-version/juliandonati/golang-api-template)
+![Gin](https://img.shields.io/badge/Gin-00ADD8?logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Swagger](https://img.shields.io/badge/Swagger-85EA2D?logo=swagger&logoColor=black)
+
 Plantilla base para desarrollar **APIs RESTful** en **Go**, pensada para iniciar proyectos con una estructura organizada y funcionalidades listas para reutilizar.
 
 Incluye la gestión de usuarios y autenticación, autorización con roles, configuración por perfiles de entorno, CORS, validación de datos y manejo centralizado de errores. La API cuenta además con endpoints de health check, documentación Swagger y pruebas unitarias y de integración.
@@ -10,7 +17,7 @@ Incluye la gestión de usuarios y autenticación, autorización con roles, confi
 * **Preparada para desarrollo y producción:** permite trabajar con perfiles de entorno y una conexión a PostgreSQL configurable.
 * **Documentación y pruebas incluidas:** Swagger facilita explorar la API y las pruebas unitarias y de integración ayudan a validar cambios desde el inicio.
 
-## STACK
+## Stack tecnológico
 * **Lenguaje:** Go
 * **Framework web:** Gin
 * **Base de datos:** PostgreSQL
@@ -21,10 +28,48 @@ Incluye la gestión de usuarios y autenticación, autorización con roles, confi
 * **Validación:** go-playground/validator
 * **Documentación:** Swagger UI con Swaggo
 * **Testing:** testify y Testcontainers con PostgreSQL
+* **CI:** GitHub Actions
 * **Contenedorización:** Docker y Docker Compose para el entorno de desarrollo y la ejecución de la API
 * **Migraciones:** Goose para administrar cambios del esquema de la base de datos
 
-## GET STARTED: ¿Cómo utilizo este repositorio?
+## Endpoints principales
+
+Base URL: `/api/v1`
+
+### Autenticación
+
+| Método | Ruta | Descripción | Acceso |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | Registra un usuario con rol `ROLE_USER` | Público |
+| `POST` | `/auth/login` | Inicia sesión y devuelve un JWT (`Bearer`) | Público |
+
+### Perfil propio
+
+| Método | Ruta | Descripción | Acceso |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/users/me` | Obtiene la información pública del usuario autenticado | Autenticado |
+| `GET` | `/users/me/details` | Obtiene la información privada del usuario autenticado | Autenticado |
+| `PATCH` | `/users/me/username` | Actualiza el nombre de usuario propio | Autenticado |
+| `PATCH` | `/users/me/email` | Actualiza el correo electrónico propio | Autenticado |
+| `PATCH` | `/users/me/password` | Actualiza la contraseña propia | Autenticado |
+
+### Gestión de usuarios
+
+| Método | Ruta | Descripción | Acceso |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/users/{id}` | Obtiene la información pública de un usuario | Público |
+| `GET` | `/users/{id}/details` | Obtiene la información privada de un usuario | Admin |
+| `POST` | `/users` | Crea un usuario con cualquier rol | Admin |
+| `PATCH` | `/users/{id}/username` | Actualiza el nombre de usuario de un usuario | Propietario / Admin |
+| `PATCH` | `/users/{id}/email` | Actualiza el correo electrónico de un usuario | Propietario / Admin |
+| `PATCH` | `/users/{id}/password` | Actualiza la contraseña de un usuario | Propietario / Admin |
+| `PATCH` | `/users/{id}/role` | Cambia el rol de un usuario (`ROLE_USER` / `ROLE_ADMIN`) | Admin |
+| `POST` | `/users/{id}/deactivate` | Desactiva la cuenta de un usuario | Admin |
+| `POST` | `/users/{id}/reactivate` | Reactiva una cuenta desactivada | Admin |
+| `POST` | `/users/{id}/ban` | Banea permanentemente a un usuario | Admin |
+| `DELETE` | `/users/{id}` | Elimina un usuario por ID | Admin |
+
+## Primeros pasos
 
 ### 1. Instalar Docker
 
@@ -134,18 +179,20 @@ Incluí las secciones `Up` y `Down` que Goose usa para aplicar y revertir la mig
 
 Al iniciar la API, Goose ejecuta automáticamente las migraciones pendientes sobre la base de datos configurada para el perfil activo, tanto con `go run ./internal/cmd/.` como dentro de Docker. No hace falta ejecutar un comando de migración por separado.
 
-## ARQUITECTURA 
+## Arquitectura
 
 
-[VER DIAGRAMAS](./docs/diagrams/DIAGRAMS.md)
+- [Diagramas de arquitectura y flujo](./docs/diagrams/DIAGRAMS.md)
 
 
-### ESTRUCTURA DE DIRECTORIOS
+### Estructura de directorios
 
 ```text
 golang-api-template/
 ├── .github/
-│   └── copilot-instructions.md
+│   ├── copilot-instructions.md
+│   └── workflows/
+│       └── main.yml
 ├── docs/
 │   ├── diagrams/
 │   │   └── DIAGRAMS.md
@@ -211,7 +258,6 @@ golang-api-template/
 ├── AGENTS.md
 ├── Dockerfile
 ├── README.md
-├── TODO.md
 ├── docker-compose.yaml
 ├── .dockerignore
 ├── go.mod
@@ -221,3 +267,4 @@ golang-api-template/
 
 ---
 
+> **Alcance:** Esta plantilla está enfocada en ofrecer una base sólida y reutilizable para gestión de usuarios, autenticación JWT y control de acceso por roles (RBAC), sin incluir dominios de negocio ni relaciones complejas entre entidades.
