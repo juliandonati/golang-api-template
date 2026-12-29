@@ -220,5 +220,4 @@ golang-api-template/
 
 
 ---
-### [LISTA DE COSAS POR HACER](./TODO.md)
 

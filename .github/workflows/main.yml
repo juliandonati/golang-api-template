@@ -1,0 +1,27 @@
+name: Golang API RESTful CI
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+    branches: ["master"]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Revisar código (vet)
+        run: go vet ./...
+
+      - name: Ejecutar tests
+        run: go test -v ./...
+
+      - name: Compilar proyecto
+        run: go build -v ./...

@@ -8,3 +8,4 @@
 ## Vista dinámica
 
 1. [Procesos de Autentificación](./AUTH.md)
+2. [Estados del Usuario](./STATE.md)
