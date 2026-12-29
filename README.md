@@ -21,29 +21,30 @@ Incluye la gestión de usuarios y autenticación, autorización con roles, confi
 * **Validación:** go-playground/validator
 * **Documentación:** Swagger UI con Swaggo
 * **Testing:** testify y Testcontainers con PostgreSQL
+* **Contenedorización:** Docker y Docker Compose para el entorno de desarrollo y la ejecución de la API
+* **Migraciones:** Goose para administrar cambios del esquema de la base de datos
 
 ## GET STARTED: ¿Cómo utilizo este repositorio?
 
-### 1.  Descargar PostgreSQL
+### 1. Instalar Docker
 
-[Haz click aquí para descargarlo](https://get.enterprisedb.com/postgresql/postgresql-19.0-4-windows-x64.exe)
+Docker se usa tanto para levantar PostgreSQL durante el desarrollo como para ejecutar las pruebas con Testcontainers. En Windows, instalá [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) y asegurate de que el motor esté en funcionamiento. En Linux o macOS alcanza con tener Docker y Docker Compose activos. No hace falta instalar PostgreSQL localmente.
 
-Utilizaremos PostgreSQL para nuestro entorno de desarrollo.
+<details>
+<summary>Alternativa opcional: usar PostgreSQL instalado localmente</summary>
 
-Una vez instalado, podés crear el usuario y la base de datos de desarrollo utilizando SQL Shell (psql) con los siguientes comandos:
+Podés crear un usuario y una base de datos desde `psql`; configurá `.env.dev` con esos mismos datos y `DB_HOST=localhost`:
 
 ```sql
 CREATE USER nombre_usuario WITH PASSWORD 'contraseña';
 CREATE DATABASE nombre_bd OWNER nombre_usuario;
 ```
 
-### 2. Instalar Docker Desktop
+</details>
 
-Los tests utilizan Testcontainers para iniciar una base de datos PostgreSQL dentro de un contenedor. Instalá [Docker Desktop para Windows](https://docs.docker.com/desktop/setup/install/windows-install/) y abrilo antes de ejecutar las pruebas. Esperá a que Docker Desktop indique que el motor está en funcionamiento.
+### 2. Definir variables de entorno
 
-### 3. Definir variables de entorno
-
-*Los archivos .env declaran variables de entorno que generalmente son datos sensibles, o que modifican el comportamiento del programa sin meter mano en el código*
+*Los archivos .env declaran variables de entorno que generalmente son datos sensibles o modifican el comportamiento del programa sin cambiar el código.*
 
 La raíz del proyecto incluye las plantillas `.env.example`, `.env.dev.example` y `.env.prod.example`. Copialas con los nombres reales desde la terminal:
 
@@ -54,40 +55,50 @@ cp .env.dev.example .env.dev
 cp .env.prod.example .env.prod
 ```
 
-(En powershell, el comando cp es Copy-Item)
+(En PowerShell, el comando `cp` es `Copy-Item`.)
 
-El archivo `.env` define el perfil activo mediante `ACTIVE_PROFILE`, que puede ser `dev` o `prod`. Los archivos `.env.dev` y `.env.prod` contienen las variables de la configuración correspondiente.
+El archivo `.env` define `ACTIVE_PROFILE`, que puede ser `dev` o `prod`. `.env.dev` y `.env.prod` contienen la configuración del perfil correspondiente.
 
-Los perfiles utilizan estas variables comunes:
-* JWT_KEY | Clave criptográfica con la que el servidor firma los JWT y verifica su autenticidad. Usá una clave segura de al menos 256 bits.
-* JWT_DURATION | Cantidad de segundos hasta que expire un JWT.
-* CORS_ALLOWED_ORIGINS | Orígenes permitidos para solicitudes CORS, separados por comas.
-* ADMIN_PASSWORD | Contraseña del admin predeterminado de la API (username = 'admin'). Usá una contraseña segura y única.
+Las plantillas definen estas variables:
+* En `.env`: `ACTIVE_PROFILE` (`dev` o `prod`).
+* En ambos perfiles: `JWT_KEY`, `JWT_DURATION`, `CORS_ALLOWED_ORIGINS` y `ADMIN_PASSWORD`.
+* En `.env.dev`: `DB_USERNAME`, `DB_PASSWORD` y `DB_NAME`.
+* En `.env.prod`: `DSN`, con la cadena de conexión completa de PostgreSQL.
 
-En `.env.dev`, completá la conexión de PostgreSQL para desarrollo:
-* DB_USERNAME | Nombre del usuario de la base de datos.
-* DB_PASSWORD | Contraseña del usuario de la base de datos.
-* DB_NAME | Nombre de la base de datos.
+`CORS_ALLOWED_ORIGINS` acepta varios orígenes separados por comas y sin espacios, por ejemplo: `http://localhost:3000,https://mi-dominio.com`.
 
-En `.env.prod` (necesaria solamente cuando se despliega la API en producción), completá `DSN` con la cadena de conexión completa de PostgreSQL.
+En desarrollo, la configuración también requiere `DB_HOST`. Compose lo establece automáticamente en `db` para la API dentro del contenedor. Si vas a ejecutar la API desde tu terminal o IDE, agregá `DB_HOST=localhost` a `.env.dev`. El servicio PostgreSQL de Compose usa `postgres` como usuario, `postgres` como contraseña y `golang_api_template` como base de datos; para la opción B del siguiente paso, configurá también `DB_USERNAME`, `DB_PASSWORD` y `DB_NAME` con esos valores en `.env.dev`.
 
-Si vas a usar Git, tené en cuenta que los archivos `.env`, `.env.dev` y `.env.prod` están incluidos en `.gitignore`. Modificá los valores de ejemplo antes de ejecutar la API y no confirmes secretos reales.
+Si desplegás desde el `Dockerfile` en una plataforma como Render, no hace falta crear `.env.prod`: cargá las variables de producción en el panel de la plataforma, incluyendo `ACTIVE_PROFILE=prod`.
 
-### 4. Iniciar la API
+Los archivos `.env`, `.env.dev`, `.env.prod` y `.env.test` están incluidos en `.gitignore`. Modificá los valores de ejemplo antes de ejecutar la API y no confirmes secretos reales.
 
-Abre la terminal en la raíz del proyecto y ejecuta el siguiente comando, asi puedes iniciar la API en el perfil actual con las variables de entorno definidas anteriormente:
+### 3. Iniciar la API en desarrollo
+
+El `docker-compose.yaml` permite elegir entre estas dos opciones desde la raíz del proyecto:
+
+**Opción A: levantar la API y PostgreSQL en Docker**
 
 ```bash
+docker compose --profile dev up --build -d
+```
+
+La API queda disponible en `http://localhost:8080`. Compose configura la conexión entre los contenedores.
+
+**Opción B: levantar solo PostgreSQL en Docker y ejecutar la API localmente**
+
+```bash
+docker compose --profile dev up -d db
 go run ./internal/cmd/.
 ```
 
-¡Listo! Ya podés meterle mano a la plantilla y desarrollar tu propia API.
+Antes de ejecutar la API, configurá `.env.dev` como se indicó arriba, incluyendo `DB_HOST=localhost` y las credenciales del servicio PostgreSQL de Compose.
 
-(Tras realizar cambios en la misma tendrás que iniciarla de vuelta para ver los cambios)
+¡Listo! Ya podés meterle mano a la plantilla y desarrollar tu propia API.
 
 ### ¿Querés ejecutar las pruebas?
 
-Antes de correr las pruebas, asegurate de que Docker Desktop esté abierto y que el motor de Docker esté en funcionamiento. Luego ejecutá el siguiente comando en la terminal desde la raiz del proyecto:
+Asegurate de que el motor de Docker esté en funcionamiento. No hace falta levantar `docker compose` antes: Testcontainers crea y administra su propio contenedor temporal de PostgreSQL. Desde la raíz del proyecto, ejecutá:
 
 ```bash
 go test ./...
@@ -96,6 +107,16 @@ go test ./...
 ### ¿Modificaste la documentación y querés aplicar los cambios?
 
 Ejecutá el siguiente comando desde la raíz del proyecto en la terminal:
+
+```bash
+swag init -g internal/cmd/main.go -o ./docs
+```
+
+Este comando genera el archivo [`docs/swagger.json`](./docs/swagger.json), una especificación estructurada de la API. Es muy útil al trabajar con herramientas de IA: define el contrato de los endpoints y permite que la IA tenga un contexto preciso para proponer cambios o generar código compatible con la API.
+
+Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, si es que no cambiaste la ruta principal de la API:
+
+[http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
 
 ### ¿Necesitás migrar la base de datos?
 
@@ -111,18 +132,7 @@ Incluí las secciones `Up` y `Down` que Goose usa para aplicar y revertir la mig
 -- Escribí aquí cómo revertir esos cambios.
 ```
 
-Al iniciar la API con `go run ./internal/cmd/.`, Goose ejecuta automáticamente las migraciones pendientes sobre la base de datos configurada para el perfil activo. No hace falta ejecutar un comando de migración por separado.
-
-
-```bash
-swag init -g internal/cmd/main.go -o ./docs
-```
-
-Este comando genera el archivo [`docs/swagger.json`](./docs/swagger.json), una especificación estructurada de la API. Es muy útil al trabajar con herramientas de IA: define el contrato de los endpoints y permite que la IA tenga un contexto preciso para proponer cambios o generar código compatible con la API.
-
-Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, si es que no cambiaste la ruta principal de la API:
-
-[http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
+Al iniciar la API, Goose ejecuta automáticamente las migraciones pendientes sobre la base de datos configurada para el perfil activo, tanto con `go run ./internal/cmd/.` como dentro de Docker. No hace falta ejecutar un comando de migración por separado.
 
 ## ARQUITECTURA 
 
@@ -134,32 +144,80 @@ Para ver la documentación, ahora solo tenés que ingresar a la siguiente ruta, 
 
 ```text
 golang-api-template/
-├── .github/                # Instrucciones para GitHub Copilot
-├── docs/                   # Documentación Swagger/OpenAPI generada
-│   └── diagrams/           # Diagramas en Mermaid (autenticación, DTOs, modelos y vista general)
-├── internal/               # Código fuente privado de la aplicación
-│   ├── cmd/                # Punto de entrada (main.go)
-│   ├── configx/            # Carga de configuración y variables de entorno por perfil
-│   ├── errorx/             # Manejo centralizado de errores y middleware HTTP
-│   ├── health/             # Verificación de estado del servicio (health check)
-│   ├── role/               # Definición del modelo de roles
-│   ├── securityx/          # Capa de seguridad, DTOs y utilidades de acceso
-│   │   ├── auth/           # Flujo de autenticación (rutas, handlers, servicio y mappers)
-│   │   ├── corsx/          # Middleware de configuración de CORS
-│   │   ├── hasher/         # Hashing y verificación de contraseñas
-│   │   └── jwtx/           # Generación, validación y middlewares JWT
-│   ├── server/             # Composición de dependencias, rutas y arranque del servidor
-│   ├── testx/              # Utilidades y configuración para pruebas
-│   ├── user/               # Dominio de usuarios (modelo, DTOs, repositorio, servicio, handlers y tests)
-│   └── validation/         # Validaciones personalizadas para requests
-├── .env.example            # Plantilla de variables comunes y perfil activo
-├── .env.dev.example        # Plantilla de variables para desarrollo
-├── .env.prod.example       # Plantilla de variables para producción
-├── AGENTS.md               # Instrucciones y convenciones para agentes de IA
-├── go.mod                  # Definición del módulo y dependencias de Go
-├── README.md               # Documentación general del proyecto
-└── TODO.md                 # Tareas pendientes y mejoras planificadas
+├── .github/
+│   └── copilot-instructions.md
+├── docs/
+│   ├── diagrams/
+│   │   └── DIAGRAMS.md
+│   ├── docs.go
+│   ├── swagger.json
+│   └── swagger.yaml
+├── internal/
+│   ├── cmd/
+│   │   └── main.go
+│   ├── configx/
+│   │   └── configx.go
+│   ├── errorx/
+│   │   ├── errorx.go
+│   │   └── middleware.go
+│   ├── health/
+│   │   ├── handler.go
+│   │   ├── handler_test.go
+│   │   └── routes.go
+│   ├── migrate/
+│   │   ├── migrations/
+│   │   │   └── 00001_create_users.sql
+│   │   └── migrate.go
+│   ├── role/
+│   │   └── model.go
+│   ├── securityx/
+│   │   ├── auth/
+│   │   │   ├── handler.go
+│   │   │   ├── integration_test.go
+│   │   │   ├── mapper.go
+│   │   │   ├── routes.go
+│   │   │   ├── service.go
+│   │   │   └── service_test.go
+│   │   ├── corsx/
+│   │   │   └── middleware.go
+│   │   ├── hasher/
+│   │   │   └── hasher.go
+│   │   ├── jwtx/
+│   │   │   ├── jwtx.go
+│   │   │   └── middleware.go
+│   │   └── dto.go
+│   ├── server/
+│   │   └── server.go
+│   ├── state/
+│   │   └── model.go
+│   ├── testx/
+│   │   └── testx.go
+│   ├── user/
+│   │   ├── dto.go
+│   │   ├── handler.go
+│   │   ├── integration_test.go
+│   │   ├── mapper.go
+│   │   ├── model.go
+│   │   ├── repository.go
+│   │   ├── routes.go
+│   │   ├── service.go
+│   │   └── service_test.go
+│   └── validation/
+│       └── validation.go
+├── .env.dev.example
+├── .env.example
+├── .env.prod.example
+├── .gitignore
+├── AGENTS.md
+├── Dockerfile
+├── README.md
+├── TODO.md
+├── docker-compose.yaml
+├── .dockerignore
+├── go.mod
+└── go.sum
 ```
+
 
 ---
 ### [LISTA DE COSAS POR HACER](./TODO.md)

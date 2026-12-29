@@ -1,0 +1,9 @@
+.env*
+.git
+.github
+.vscode
+.idea
+*.md
+Dockerfile
+docker-compose*.yml
+docs/diagrams

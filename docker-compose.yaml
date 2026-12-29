@@ -1,0 +1,42 @@
+services:
+  api:
+    build: . # (dirección del Dockerfile)
+    container_name: golang-api-rest-template
+    ports:
+      - "8080:8080" # "Puerto del servidor : Puerto abierto en el contenedor" 
+    env_file:
+      - path: ./.env
+        required: false
+      - path: ./.env.${ACTIVE_PROFILE:-dev}
+        required: false
+    environment:
+      # En el container, sobreescribimos DB_HOST_IP por db, que es el hostname del servicio de la db en el container
+      - DB_HOST=db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=golang_api_template
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+  
+  db:
+      image: postgres:16-alpine
+      container_name: golang-api-postgres-dev
+      profiles: ["dev"]
+      ports:
+        - "5432:5432"
+      environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=golang_api_template
+      volumes:
+        - postgres_data:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+        interval: 5s
+        timeout: 5s
+        retries: 5
+  
+volumes:
+  postgres_data:

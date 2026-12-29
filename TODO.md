@@ -2,4 +2,4 @@
 
 ### TODO
 
-- Agregar Dockerización + CI/CD con github workflows
+- Agregar CI/CD con github workflows

@@ -53,8 +53,8 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 		auth.SetAuthRoutes(api, authHandler)
 	}
 
-	// Arrancamos el server (La dirección especificada es de donde escucha las peticiones)
-	router.Run("127.0.0.1:8080")
+	// Arrancamos el server en el puerto 8080 sin importar la ip, para que escuche las peticiones ahí
+	router.Run(":8080")
 }
 
 type UserRepo interface {
