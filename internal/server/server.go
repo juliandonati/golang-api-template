@@ -44,7 +44,9 @@ func StartRouter(db *gorm.DB, config *configx.Config) {
 	})
 	router.Use(errorx.ErrorHandler())
 
-	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	if config.ActiveProfile == configx.DEV_PROFILE {
+		router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	}
 
 	api := router.Group("/api/v1")
 	{

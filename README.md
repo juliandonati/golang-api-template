@@ -36,6 +36,12 @@ Incluye la gestión de usuarios y autenticación, autorización con roles, confi
 
 Base URL: `/api/v1`
 
+### Health check
+
+| Método | Ruta | Descripción | Acceso |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Verifica que el servidor esté activo y responde con `Pong` y el tiempo de respuesta | Público |
+
 ### Autenticación
 
 | Método | Ruta | Descripción | Acceso |

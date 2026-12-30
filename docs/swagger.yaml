@@ -197,6 +197,22 @@ paths:
       summary: Registra a un usuario
       tags:
       - auth
+  /health:
+    get:
+      description: Permite pinguear al servidor para evaluar si se encuentra activo,
+        y en cuanto tiempo responde
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pong
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Pinguear servidor
+      tags:
+      - health
   /users:
     post:
       consumes:
